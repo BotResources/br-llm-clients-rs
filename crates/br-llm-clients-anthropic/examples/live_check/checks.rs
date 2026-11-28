@@ -2,11 +2,11 @@ use std::collections::BTreeMap;
 
 use br_llm_clients_anthropic::AnthropicClient;
 use br_llm_clients_core::{
-    Client, ClientError, OutputMode, Parameter, ParameterKind, Parameters, StructuredShape,
-    ToolSpec,
+    ClientError, OutputMode, Parameter, ParameterKind, Parameters, StructuredShape, ToolSpec,
 };
 use br_llm_messages::{ContentBlock, ModelResponse, OpaqueJson, ToolName};
 
+use crate::observed::observed_call;
 use crate::report::{PrintingSink, QuietSink, answered, error_kind, print_report};
 use crate::thread::{Failure, Thread, fake_weather};
 
@@ -18,7 +18,7 @@ pub(crate) async fn plain_answer(client: &AnthropicClient) -> Result<(), Failure
     let thread = Thread::new("What is the capital of France?")?;
     let request = thread.request(SHORT, Vec::new(), OutputMode::Plain)?;
     let mut sink = QuietSink::default();
-    let response = answered(client.call(&request, &mut sink).await)?;
+    let response = answered(observed_call(client, &request, &mut sink).await)?;
     say!("  deltas received: {}", sink.deltas);
     require_text(&response)
 }
@@ -28,7 +28,7 @@ pub(crate) async fn streamed_answer(client: &AnthropicClient) -> Result<(), Fail
     let request = thread.request(SHORT, Vec::new(), OutputMode::Plain)?;
     let mut sink = PrintingSink::default();
     say!("  streamed:");
-    let outcome = client.call(&request, &mut sink).await;
+    let outcome = observed_call(client, &request, &mut sink).await;
     say!("");
     let response = answered(outcome)?;
     say!("  text parts streamed: {}", sink.text_parts);
@@ -47,7 +47,7 @@ pub(crate) async fn tool_round_trip(client: &AnthropicClient) -> Result<(), Fail
         say!("  round {round}");
         let request = thread.request(system, vec![weather_tool()?], OutputMode::Plain)?;
         let mut sink = QuietSink::default();
-        let response = answered(client.call(&request, &mut sink).await)?;
+        let response = answered(observed_call(client, &request, &mut sink).await)?;
         let results = response
             .runtime_calls()
             .map(fake_weather)
@@ -73,7 +73,7 @@ pub(crate) async fn structured_output(client: &AnthropicClient) -> Result<(), Fa
         OutputMode::Structured(city_card()?),
     )?;
     let mut sink = QuietSink::default();
-    let response = answered(client.call(&request, &mut sink).await)?;
+    let response = answered(observed_call(client, &request, &mut sink).await)?;
     let value = response
         .blocks()
         .iter()
@@ -95,7 +95,9 @@ pub(crate) async fn unknown_model(client: &AnthropicClient) -> Result<(), Failur
     let thread = Thread::new("Say hello.")?;
     let request = thread.request(SHORT, Vec::new(), OutputMode::Plain)?;
     let mut sink = QuietSink::default();
-    let (report, result) = client.call(&request, &mut sink).await.into_parts();
+    let (report, result) = observed_call(client, &request, &mut sink)
+        .await
+        .into_parts();
     print_report(&report);
     let error = match result {
         Ok(_) => return Err("an unknown model id gave an answer".into()),

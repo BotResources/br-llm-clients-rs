@@ -1,13 +1,18 @@
 use std::fmt;
 use std::sync::{Arc, OnceLock};
 
-use br_llm_clients_common_call::{Authorizer, CallSpec, Dialect, Layered, run};
+use br_llm_clients_common_call::{
+    Authorizer, CallEndpoint, CallSpec, Dialect, Layered, ObservedClient, RawUsageCell, run,
+    run_observed,
+};
 use br_llm_clients_common_http::{Endpoint, HttpClient, Secret};
 use br_llm_clients_core::{
     BoxFuture, CallOutcome, Capabilities, Client, ClientRequest, ClientSettings, DefaultIdSource,
     IdSource, StreamSink,
 };
 
+use crate::PROVIDER_NAME;
+use crate::api_family::ApiFamily;
 use crate::build_error::LiteLlmBuildError;
 use crate::call_options::LiteLlmCallOptions;
 use crate::call_outcome::LiteLlmCallOutcome;
@@ -75,6 +80,7 @@ impl Parts {
 
 #[derive(Clone)]
 pub struct LiteLlmClient {
+    observed: CallEndpoint,
     parts: Arc<Parts>,
     spec: Arc<CallSpec>,
     family: &'static str,
@@ -99,6 +105,7 @@ impl LiteLlmClient {
         check_key(&key)?;
         let authorizer = key_authorizer(&key_placement, &key)?;
         check_extra_headers(&extra_headers, &base)?;
+        let observed = CallEndpoint::new(PROVIDER_NAME, dialect_name(&family), &base);
         let endpoint = route_endpoint(&base, &family)?;
         let route = route_dialect(&settings, &family)?;
         let parts = Parts {
@@ -118,6 +125,7 @@ impl LiteLlmClient {
             spec: Arc::new(spec),
             family: family.name(),
             key_placement: key_placement.kind(),
+            observed,
         })
     }
 
@@ -139,6 +147,14 @@ impl LiteLlmClient {
     }
 }
 
+fn dialect_name(family: &ApiFamily) -> &'static str {
+    match family {
+        ApiFamily::ChatCompletions(_) => br_llm_clients_api_openai_chat_completions::DIALECT_NAME,
+        ApiFamily::Responses(_) => br_llm_clients_api_openai_responses::DIALECT_NAME,
+        ApiFamily::Messages(_) => br_llm_clients_api_anthropic_messages::DIALECT_NAME,
+    }
+}
+
 impl Client for LiteLlmClient {
     fn call<'a>(
         &'a self,
@@ -150,6 +166,21 @@ impl Client for LiteLlmClient {
 
     fn settings(&self) -> &ClientSettings {
         &self.parts.settings
+    }
+}
+
+impl ObservedClient for LiteLlmClient {
+    fn endpoint(&self) -> &CallEndpoint {
+        &self.observed
+    }
+
+    fn call_observed<'a>(
+        &'a self,
+        request: &'a ClientRequest,
+        sink: &'a mut dyn StreamSink,
+        raw_usage: &'a RawUsageCell,
+    ) -> BoxFuture<'a, CallOutcome> {
+        Box::pin(run_observed(&self.spec, request, sink, raw_usage))
     }
 }
 

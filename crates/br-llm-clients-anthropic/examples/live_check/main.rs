@@ -17,6 +17,7 @@ macro_rules! say {
 
 mod cache;
 mod checks;
+mod observed;
 mod out;
 mod report;
 mod setup;

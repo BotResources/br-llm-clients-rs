@@ -1,13 +1,16 @@
 use std::fmt;
 use std::sync::Arc;
 
-use br_llm_clients_api_anthropic_messages::{AnthropicMessages, MessagesOptions};
-use br_llm_clients_common_call::{CallSpec, Layered, run};
+use br_llm_clients_api_anthropic_messages::{AnthropicMessages, DIALECT_NAME, MessagesOptions};
+use br_llm_clients_common_call::{
+    CallEndpoint, CallSpec, Layered, ObservedClient, RawUsageCell, run, run_observed,
+};
 use br_llm_clients_common_http::{Endpoint, HttpClient};
 use br_llm_clients_core::{
     BoxFuture, CallOutcome, Client, ClientRequest, ClientSettings, StreamSink,
 };
 
+use crate::PROVIDER_NAME;
 use crate::build_error::AnthropicBuildError;
 use crate::capabilities::capabilities_of;
 use crate::config::AnthropicConfig;
@@ -23,6 +26,7 @@ pub struct AnthropicClient {
     spec: Arc<CallSpec>,
     settings: ClientSettings,
     endpoint: Endpoint,
+    observed: CallEndpoint,
 }
 
 impl AnthropicClient {
@@ -41,6 +45,8 @@ impl AnthropicClient {
         } = config;
         check_key(&api_key)?;
         check_workspace_id(workspace_id.as_deref())?;
+        let base = base_of(base)?;
+        let observed = CallEndpoint::new(PROVIDER_NAME, DIALECT_NAME, &base);
         let endpoint = call_endpoint(base)?;
         let authorizer = authorizer(key_header, &api_key)?;
         let hooks =
@@ -63,16 +69,21 @@ impl AnthropicClient {
             spec: Arc::new(spec),
             settings,
             endpoint,
+            observed,
         })
     }
 }
 
-fn call_endpoint(base: Option<Endpoint>) -> Result<Endpoint, AnthropicBuildError> {
-    let mut endpoint = match base {
-        Some(base) => base,
+fn base_of(base: Option<Endpoint>) -> Result<Endpoint, AnthropicBuildError> {
+    match base {
+        Some(base) => Ok(base),
         None => Endpoint::https(DEFAULT_BASE)
-            .map_err(|_| AnthropicBuildError::endpoint("the default base is not valid"))?,
-    };
+            .map_err(|_| AnthropicBuildError::endpoint("the default base is not valid")),
+    }
+}
+
+fn call_endpoint(base: Endpoint) -> Result<Endpoint, AnthropicBuildError> {
+    let mut endpoint = base;
     for segment in ROUTE {
         endpoint = endpoint
             .join_segment(segment)
@@ -92,6 +103,21 @@ impl Client for AnthropicClient {
 
     fn settings(&self) -> &ClientSettings {
         &self.settings
+    }
+}
+
+impl ObservedClient for AnthropicClient {
+    fn endpoint(&self) -> &CallEndpoint {
+        &self.observed
+    }
+
+    fn call_observed<'a>(
+        &'a self,
+        request: &'a ClientRequest,
+        sink: &'a mut dyn StreamSink,
+        raw_usage: &'a RawUsageCell,
+    ) -> BoxFuture<'a, CallOutcome> {
+        Box::pin(run_observed(&self.spec, request, sink, raw_usage))
     }
 }
 

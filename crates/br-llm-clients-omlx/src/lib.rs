@@ -19,6 +19,8 @@ mod options;
 mod refine;
 mod route;
 
+pub const PROVIDER_NAME: &str = "omlx";
+
 pub use br_llm_clients_api_openai_chat_completions::{
     ReasoningEffort, ReasoningRule, ReasoningTable,
 };
@@ -31,3 +33,6 @@ pub use build_error::OmlxBuildError;
 pub use client::OmlxClient;
 pub use config::OmlxConfig;
 pub use serde_json::{Map, Value};
+
+#[cfg(test)]
+mod endpoint_tests;

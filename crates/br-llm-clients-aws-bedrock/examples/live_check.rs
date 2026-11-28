@@ -12,6 +12,8 @@ mod cache;
 mod checks;
 #[path = "live_check_support/env.rs"]
 mod env;
+#[path = "live_check_support/observed.rs"]
+mod observed;
 #[path = "live_check_support/report.rs"]
 mod report;
 #[path = "live_check_support/sink.rs"]
