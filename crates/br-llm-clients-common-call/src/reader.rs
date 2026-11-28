@@ -15,6 +15,7 @@ use crate::normalizer::Normalizer;
 use crate::payload::Payload;
 use crate::payload_decoder::{End, PayloadDecoder};
 use crate::provider_event::ProviderEvent;
+use crate::raw_usage_cell::RawUsageCell;
 use crate::secrets_cache::SecretsCache;
 
 pub(crate) enum Flow {
@@ -31,6 +32,7 @@ pub(crate) struct Reader<'a> {
     payloads: Box<dyn PayloadDecoder>,
     normalizer: Normalizer,
     emitter: Emitter<'a>,
+    raw_usage: Option<&'a RawUsageCell>,
 }
 
 impl<'a> Reader<'a> {
@@ -51,7 +53,13 @@ impl<'a> Reader<'a> {
             payloads: spec.dialect.decoder(request.output()),
             normalizer: Normalizer::new(request, Arc::clone(&spec.ids), answered),
             emitter: Emitter::new(request, sink),
+            raw_usage: None,
         }
+    }
+
+    pub(crate) fn observing(mut self, raw_usage: &'a RawUsageCell) -> Self {
+        self.raw_usage = Some(raw_usage);
+        self
     }
 
     pub(crate) async fn chunk(&mut self, bytes: &[u8]) -> Result<Flow, ClientError> {
@@ -104,6 +112,7 @@ impl<'a> Reader<'a> {
             match event {
                 ProviderEvent::Complete => return Ok(Flow::Complete),
                 ProviderEvent::Error(info) => return Err(self.classify(info)),
+                ProviderEvent::RawUsage(raw) => self.keep_raw_usage(raw),
                 other => {
                     if let Err(failure) = self.apply(other).await {
                         return Err(self.first_error(events).unwrap_or(failure));
@@ -131,6 +140,18 @@ impl<'a> Reader<'a> {
             &self.secrets.in_effect(self.spec),
             info,
         )
+    }
+
+    fn keep_raw_usage(&self, raw: serde_json::Map<String, serde_json::Value>) {
+        let Some(cell) = self.raw_usage else {
+            return;
+        };
+        let Ok(text) = serde_json::to_string(&raw) else {
+            return;
+        };
+        if !self.secrets.in_effect(self.spec).appears_in(&text) {
+            cell.set(raw);
+        }
     }
 
     async fn apply(&mut self, event: ProviderEvent) -> Result<(), ClientError> {

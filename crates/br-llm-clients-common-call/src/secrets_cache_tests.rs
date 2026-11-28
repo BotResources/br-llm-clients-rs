@@ -23,7 +23,14 @@ async fn refused_body(
     let spec = spec_for(dialect, server.endpoint("/v1/test"))
         .with_secrets(vec![Secret::new(LISTED).expect("secret")])
         .with_secret_log(log.clone());
-    let outcome = run_with(&spec, cache, &user_request(), &mut Discard).await;
+    let outcome = run_with(
+        &spec,
+        cache,
+        &user_request(),
+        &mut Discard,
+        &crate::raw_usage_cell::RawUsageCell::new(),
+    )
+    .await;
     assert!(cache.in_effect(&spec).built().is_some());
     match outcome.into_parts().1 {
         Err(ClientError::ProviderFailed { body, .. }) => body,

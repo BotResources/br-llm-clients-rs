@@ -6,6 +6,7 @@ use crate::call_record::CallRecord;
 use crate::call_spec::CallSpec;
 use crate::failure_map::send_failure;
 use crate::outcome::outcome;
+use crate::raw_usage_cell::RawUsageCell;
 use crate::read_reply::read_reply;
 use crate::refusal::refuse;
 use crate::request_build::build_request;
@@ -16,7 +17,16 @@ pub async fn run(
     request: &ClientRequest,
     sink: &mut dyn StreamSink,
 ) -> CallOutcome {
-    run_with(spec, &SecretsCache::default(), request, sink).await
+    run_observed(spec, request, sink, &RawUsageCell::new()).await
+}
+
+pub async fn run_observed(
+    spec: &CallSpec,
+    request: &ClientRequest,
+    sink: &mut dyn StreamSink,
+    raw_usage: &RawUsageCell,
+) -> CallOutcome {
+    run_with(spec, &SecretsCache::default(), request, sink, raw_usage).await
 }
 
 pub(crate) async fn run_with(
@@ -24,9 +34,10 @@ pub(crate) async fn run_with(
     secrets: &SecretsCache,
     request: &ClientRequest,
     sink: &mut dyn StreamSink,
+    raw_usage: &RawUsageCell,
 ) -> CallOutcome {
     let mut record = CallRecord::start();
-    let result = exchange(spec, secrets, request, sink, &mut record).await;
+    let result = exchange(spec, secrets, request, sink, &mut record, raw_usage).await;
     outcome(&secrets.in_effect(spec), record, result)
 }
 
@@ -36,6 +47,7 @@ async fn exchange(
     request: &ClientRequest,
     sink: &mut dyn StreamSink,
     record: &mut CallRecord,
+    raw_usage: &RawUsageCell,
 ) -> Result<ModelResponse, ClientError> {
     let rendered = render_history(request)?;
     let encoded = spec.dialect.encode(request, &rendered)?;
@@ -48,7 +60,7 @@ async fn exchange(
     record.request_id = spec.dialect.request_id(response.headers());
     record.answered_model = answered_model(spec, secrets, response.headers());
     if (200..300).contains(&response.status()) {
-        read_reply(spec, secrets, request, response, sink, record).await
+        read_reply(spec, secrets, request, response, sink, record, raw_usage).await
     } else {
         Err(refuse(spec, secrets, response).await)
     }
