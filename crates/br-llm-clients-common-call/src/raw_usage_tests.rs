@@ -158,7 +158,10 @@ async fn given_an_error_event_after_a_raw_usage_when_observed_then_the_cell_keep
     assert!(outcome.result().is_err());
     assert_eq!(cell.get(), Some(object(first())));
     let usage = outcome.report().usage().expect("usage");
-    assert_eq!((usage.input_tokens(), usage.output_tokens()), (Some(12), Some(3)));
+    assert_eq!(
+        (usage.input_tokens(), usage.output_tokens()),
+        (Some(12), Some(3))
+    );
 }
 
 #[tokio::test]
