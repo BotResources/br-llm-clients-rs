@@ -98,7 +98,11 @@ mod normalizer_scale_tests;
 #[cfg(test)]
 mod normalizer_thinking_tests;
 #[cfg(test)]
+mod observed_tests;
+#[cfg(test)]
 mod outcome_tests;
+#[cfg(test)]
+mod raw_usage_tests;
 #[cfg(test)]
 mod request_id_guard_tests;
 #[cfg(test)]

@@ -159,6 +159,12 @@ fn parse(line: &str) -> Result<ProviderEvent, PayloadError> {
 }
 
 fn read(line: &str) -> Option<ProviderEvent> {
+    if let Some(json) = line.strip_prefix("raw ") {
+        return match serde_json::from_str(json).ok()? {
+            serde_json::Value::Object(raw) => Some(ProviderEvent::RawUsage(raw)),
+            _ => None,
+        };
+    }
     let mut parts = line.splitn(3, ' ');
     let command = parts.next()?;
     let key = parts.next().unwrap_or_default().to_owned();
