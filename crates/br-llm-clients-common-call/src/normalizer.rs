@@ -90,7 +90,7 @@ impl Normalizer {
     ) -> Result<Vec<ResponseDelta>, ClientError> {
         let mut out = Vec::new();
         match event {
-            ProviderEvent::Error(_) | ProviderEvent::Complete => {}
+            ProviderEvent::Error(_) | ProviderEvent::Complete | ProviderEvent::RawUsage(_) => {}
             ProviderEvent::Stop(ending) => self.set_stop(ending, &mut out)?,
             ProviderEvent::Usage(usage) => {
                 self.begin(&mut out);

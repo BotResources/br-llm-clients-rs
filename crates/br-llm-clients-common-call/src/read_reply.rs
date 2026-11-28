@@ -5,6 +5,7 @@ use br_llm_messages::ModelResponse;
 use crate::call_record::CallRecord;
 use crate::call_spec::CallSpec;
 use crate::failure_map::body_failure;
+use crate::raw_usage_cell::RawUsageCell;
 use crate::reader::{Flow, Reader};
 use crate::secrets_cache::SecretsCache;
 
@@ -15,9 +16,10 @@ pub(crate) async fn read_reply(
     response: Response,
     sink: &mut dyn StreamSink,
     record: &mut CallRecord,
+    raw_usage: &RawUsageCell,
 ) -> Result<ModelResponse, ClientError> {
     let (_, _, mut body) = response.into_parts();
-    let mut reader = Reader::new(spec, secrets, request, sink, record);
+    let mut reader = Reader::new(spec, secrets, request, sink, record).observing(raw_usage);
     loop {
         match body.next_chunk().await {
             Err(error) => return Err(body_failure(&error)),
