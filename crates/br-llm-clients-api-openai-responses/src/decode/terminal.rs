@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use super::event::EventType;
 use super::items::ItemState;
-use super::usage::usage_of;
+use super::usage::{raw_usage_of, usage_of};
 use super::{ResponsesDecoder, call, message, reasoning};
 use crate::error_envelope::error_envelope;
 
@@ -75,6 +75,7 @@ pub(super) fn failed(data: &Value) -> Result<Vec<ProviderEvent>, PayloadError> {
     };
     let mut events = Vec::new();
     events.extend(usage.map(ProviderEvent::Usage));
+    events.extend(raw_usage_of(response).map(ProviderEvent::RawUsage));
     events.extend(model);
     events.push(ProviderEvent::Error(info));
     Ok(events)
@@ -120,6 +121,7 @@ impl ResponsesDecoder {
         let mut events = self.close_undone();
         events.extend(call::held_events(event, &self.items)?);
         events.extend(usage.map(ProviderEvent::Usage));
+        events.extend(raw_usage_of(response).map(ProviderEvent::RawUsage));
         events.extend(model);
         events.push(ProviderEvent::Stop(stop));
         events.push(ProviderEvent::Complete);

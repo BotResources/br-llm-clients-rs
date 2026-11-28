@@ -31,7 +31,7 @@ impl Decoder {
         if let Some(reason) = read_stop_reason(delta)? {
             self.stop_reason = Some(reason);
         }
-        Ok(self.merge_usage(fields.get("usage"))?.into_iter().collect())
+        self.merge_usage(fields.get("usage"))
     }
 
     pub(crate) fn message_stop(&mut self) -> Vec<ProviderEvent> {
@@ -46,16 +46,15 @@ impl Decoder {
         events
     }
 
-    fn merge_usage(
-        &mut self,
-        usage: Option<&Value>,
-    ) -> Result<Option<ProviderEvent>, PayloadError> {
+    fn merge_usage(&mut self, usage: Option<&Value>) -> Result<Vec<ProviderEvent>, PayloadError> {
         let before = self.usage;
         self.usage.merge(usage)?;
-        if self.usage == before {
-            return Ok(None);
+        let mut events = Vec::new();
+        if self.usage != before {
+            events.extend(self.usage.usage()?.map(ProviderEvent::Usage));
         }
-        Ok(self.usage.usage()?.map(ProviderEvent::Usage))
+        events.extend(self.raw_usage.merge(usage).map(ProviderEvent::RawUsage));
+        Ok(events)
     }
 }
 
