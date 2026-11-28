@@ -11,6 +11,7 @@
 
 mod answered_model;
 mod block;
+mod call_endpoint;
 mod call_record;
 mod call_spec;
 mod classify;
@@ -26,10 +27,12 @@ mod json_view;
 mod judge;
 mod layered;
 mod normalizer;
+mod observed_client;
 mod outcome;
 mod payload;
 mod payload_decoder;
 mod provider_event;
+mod raw_usage_cell;
 mod read_reply;
 mod reader;
 mod refusal;
@@ -43,17 +46,21 @@ mod secrets_cache;
 mod text_clean;
 
 pub use br_llm_clients_common_http::{Authorizer, Endpoint, Headers, HttpClient, Secret};
+pub use call_endpoint::CallEndpoint;
 pub use call_spec::CallSpec;
 pub use dialect::Dialect;
 pub use dialect_hooks::DialectHooks;
 pub use encoded_request::EncodedRequest;
 pub use error_info::ErrorInfo;
 pub use layered::Layered;
+pub use observed_client::ObservedClient;
 pub use payload::{Payload, PayloadError};
 pub use payload_decoder::{End, PayloadDecoder};
 pub use provider_event::{ProviderBlock, ProviderEvent};
-pub use run::run;
+pub use raw_usage_cell::RawUsageCell;
+pub use run::{run, run_observed};
 pub use secret_log::SecretLog;
+pub use serde_json::{Map, Value};
 #[cfg(test)]
 mod answered_model_tests;
 #[cfg(test)]

@@ -1,4 +1,5 @@
 use br_llm_messages::{ReplayFormat, ResponseEnding, Usage};
+use serde_json::{Map, Value};
 
 use crate::error_info::ErrorInfo;
 
@@ -52,6 +53,7 @@ pub enum ProviderEvent {
     Usage(Usage),
     Model(String),
     ResponseId(String),
+    RawUsage(Map<String, Value>),
     Error(ErrorInfo),
     Complete,
 }

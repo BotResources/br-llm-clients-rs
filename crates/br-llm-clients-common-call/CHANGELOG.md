@@ -9,6 +9,53 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.3.0
+
+Dated 2026-11-28. Libraries registry: minor 0.3 of `br-llm-clients-common-call`.
+A dialect or a provider library of line 0.2 needs no change of its code to build
+on 0.3: with the new items unused, a call sends the same request and gives the
+same outcome, the same deltas and the same report as on 0.2.0.
+
+### Added
+
+- `ProviderEvent::RawUsage(Map<String, Value>)`: the raw usage of the call so
+  far, the usage block of the provider as a JSON object. A later one replaces an
+  earlier one. It can come in any order with the other events, also after
+  `Stop`. It never makes the reply `MalformedResponse`, it is not sent to the
+  sink, it does not count as the first event of the reply, and it changes no
+  `Usage`, no delta, no report and no outcome. Its `Debug` shows its members.
+- `CallEndpoint`: where the calls of one client go — the provider, the dialect,
+  an optional region and the base URL (the text of the base `Endpoint`, with no
+  query). `CallEndpoint::new(provider, dialect, &base)`, `with_region`, and the
+  accessors `provider`, `dialect`, `region` and `base_url`. `Debug`, `Clone`,
+  `PartialEq`, `Eq`; no serialization.
+- `RawUsageCell`: where `run_observed` keeps the raw usage of one call.
+  `RawUsageCell::new` and `Default` give an empty cell; a clone shares the cell;
+  `get` gives a copy of what it holds. Only this library writes into a cell. Its
+  `Debug` says whether it holds a raw usage and shows none of it.
+- `ObservedClient: Client`, an object-safe trait: `endpoint(&self) ->
+  &CallEndpoint` and `call_observed(request, sink, &RawUsageCell)`, which gives
+  the same outcome and the same deltas as `call` and keeps the raw usage in the
+  cell. An `Arc<dyn ObservedClient>` is used where an `Arc<dyn Client>` is asked
+  for.
+- `run_observed(spec, request, sink, &RawUsageCell)`. `run` is `run_observed`
+  with a cell that no one reads. Each accepted `RawUsage` event replaces what the
+  cell holds before the next provider event is read, so a call that is dropped
+  (by its caller or a timeout of its caller) leaves the last accepted raw usage,
+  and a call that fails after a `RawUsage` event keeps it, whatever the failure.
+  A call that fails before any `RawUsage` event, a refusal included, leaves the
+  cell as it was. A raw usage whose JSON text holds a secret in effect (the
+  listed secrets and those of the `SecretLog`, tested as for the request id) is
+  not kept: the cell keeps what it held before. The library does not read,
+  change or check any member of a raw usage.
+- The re-exports `Map` and `Value` of `serde_json`.
+
+### Unchanged
+
+- `run`, `Usage`, every `Debug` text of 0.2, and the pins: `br-llm-clients-core`
+  0.5.0, `br-llm-clients-common-http` 0.2.0, `br-llm-clients-common-sse` 0.1.0
+  and `br-llm-messages` 2.1.0.
+
 ## 0.2.0
 
 Dated 2026-10-28. This is a breaking line: the types of `br-llm-messages` 2.1 and
