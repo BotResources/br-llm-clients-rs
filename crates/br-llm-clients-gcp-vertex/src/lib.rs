@@ -24,6 +24,8 @@ mod project;
 mod route;
 mod service_account_key;
 
+pub const PROVIDER_NAME: &str = "gcp-vertex";
+
 pub use br_llm_clients_api_anthropic_messages::{CacheTtl, MessagesCacheOptions};
 pub use br_llm_clients_common_call::{Endpoint, HttpClient};
 pub use build_error::VertexBuildError;
@@ -32,3 +34,6 @@ pub use client::VertexClient;
 pub use config::VertexConfig;
 pub use credential::VertexCredential;
 pub use service_account_key::ServiceAccountKey;
+
+#[cfg(test)]
+mod endpoint_tests;

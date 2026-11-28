@@ -9,6 +9,35 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.3.0
+
+Opens the line 0.3 (Libraries registry: minor 0.3 of `br-llm-clients-litellm`). The calls, the
+bodies, the headers, the errors and the capabilities are those of 0.2; with the new items
+unused, a call sends the same request and gives the same outcome as on the line 0.2.
+
+### Added
+
+- `PROVIDER_NAME`, the text `litellm`, at the root of the crate. It names this library in the
+  `CallEndpoint` of every client.
+- `LiteLlmClient` implements `ObservedClient` of `br-llm-clients-common-call` 0.3. `endpoint` gives
+  the `CallEndpoint` that `new` builds once: the provider `PROVIDER_NAME`, the dialect
+  the one of the `ApiFamily` (`openai-chat-completions`, `openai-responses` or `anthropic-messages`) (the `DIALECT_NAME` of the api library), the base URL of the root of the proxy, and no region: the proxy chooses its deployments. The deployment that served a call is the one of `LiteLlmCallOutcome`, not the endpoint. `call_observed` runs on the spec of `call`; `call_with` is unchanged and is not observed. Building it
+  adds no failure to `new`. `call_observed` runs `run_observed` on the `CallSpec` of the client
+  with the cell of the caller and returns the outcome unchanged. `call` and the `Debug` of a
+  client are unchanged.
+- The requested model of a call is the model of the settings, the model id that the request
+  sends unchanged.
+
+### Changed
+
+- The crate builds on `br-llm-clients-common-call` 0.3 and `br-llm-clients-api-openai-chat-completions` 0.3, `br-llm-clients-api-openai-responses` 0.3 and `br-llm-clients-api-anthropic-messages` 0.4.
+- The api library of the family `Messages` moves from line 0.2 to line 0.4. The items that
+  this crate re-exports from it are those of 0.4, so `MessagesOptions` also takes the cache
+  lifetime that its line 0.3 added. With the options of 0.2, the body and the decoding of the
+  family `Messages` are as in 0.2, apart from the `RawUsage` events.
+- The live check makes each call that gets an answer with `call_observed`, and prints the
+  `CallEndpoint` of the client and the raw usage that the cell holds after the call.
+
 ## 0.2.0
 
 LiteLLM session affinity. The new minor opens the line 0.2: in major 0 a new

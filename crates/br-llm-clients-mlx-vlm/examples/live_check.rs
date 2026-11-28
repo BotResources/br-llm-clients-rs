@@ -7,7 +7,8 @@
 
 use std::process::ExitCode;
 
-use br_llm_clients_core::{Client, ClientError, OutputMode};
+use br_llm_clients_common_call::ObservedClient;
+use br_llm_clients_core::{ClientError, OutputMode};
 use br_llm_clients_mlx_vlm::Secret;
 use br_llm_messages::ResponseEnding;
 
@@ -17,6 +18,8 @@ mod cache;
 mod checks;
 #[path = "live_check_support/env.rs"]
 mod env;
+#[path = "live_check_support/observed.rs"]
+mod observed;
 #[path = "live_check_support/show.rs"]
 mod show;
 #[path = "live_check_support/sink.rs"]
@@ -97,7 +100,7 @@ async fn live_check() -> Result<(), Failure> {
     }
 }
 
-async fn token_limit(client: &dyn Client) -> Result<bool, Failure> {
+async fn token_limit(client: &dyn ObservedClient) -> Result<bool, Failure> {
     let request = thread::Thread::new(LONG_ANSWER)?.request(None, Vec::new(), OutputMode::Plain)?;
     let (outcome, _) = checks::call(client, "7 token limit", &request).await;
     let ended_on_length = match outcome.result() {

@@ -1,18 +1,21 @@
 use std::fmt;
 use std::sync::Arc;
 
-use br_llm_clients_api_openai_responses::OpenAiResponses;
-use br_llm_clients_common_call::{CallSpec, HttpClient, Layered, run};
+use br_llm_clients_api_openai_responses::{DIALECT_NAME, OpenAiResponses};
+use br_llm_clients_common_call::{
+    CallEndpoint, CallSpec, HttpClient, Layered, ObservedClient, RawUsageCell, run, run_observed,
+};
 use br_llm_clients_common_http::BearerAuthorizer;
 use br_llm_clients_core::{
     BoxFuture, CallOutcome, Client, ClientRequest, ClientSettings, StreamSink,
 };
 
+use crate::PROVIDER_NAME;
 use crate::build_error::OpenAiBuildError;
 use crate::config::OpenAiConfig;
 use crate::hooks::OpenAiHooks;
 use crate::options::{OptionInputs, dialect_options};
-use crate::route::responses_endpoint;
+use crate::route::{base_of, responses_endpoint};
 use crate::validate;
 
 const ORGANIZATION_HEADER: &str = "OpenAI-Organization";
@@ -20,6 +23,7 @@ const PROJECT_HEADER: &str = "OpenAI-Project";
 
 #[derive(Clone)]
 pub struct OpenAiClient {
+    observed: CallEndpoint,
     spec: Arc<CallSpec>,
     settings: ClientSettings,
     endpoint: String,
@@ -50,6 +54,8 @@ impl OpenAiClient {
         validate::header_value(project.as_deref(), |reason| {
             OpenAiBuildError::InvalidProject { reason }
         })?;
+        let base = base_of(base)?;
+        let observed = CallEndpoint::new(PROVIDER_NAME, DIALECT_NAME, &base);
         let endpoint = responses_endpoint(base)?;
         let options = dialect_options(OptionInputs {
             profile: &profile,
@@ -86,6 +92,7 @@ impl OpenAiClient {
             spec: Arc::new(spec),
             settings,
             endpoint: endpoint_text,
+            observed,
         })
     }
 }
@@ -101,6 +108,21 @@ impl Client for OpenAiClient {
 
     fn settings(&self) -> &ClientSettings {
         &self.settings
+    }
+}
+
+impl ObservedClient for OpenAiClient {
+    fn endpoint(&self) -> &CallEndpoint {
+        &self.observed
+    }
+
+    fn call_observed<'a>(
+        &'a self,
+        request: &'a ClientRequest,
+        sink: &'a mut dyn StreamSink,
+        raw_usage: &'a RawUsageCell,
+    ) -> BoxFuture<'a, CallOutcome> {
+        Box::pin(run_observed(&self.spec, request, sink, raw_usage))
     }
 }
 

@@ -1,7 +1,8 @@
-use br_llm_clients_core::{CallOutcome, Client, ClientError, ClientRequest, OutputMode};
+use br_llm_clients_core::{CallOutcome, ClientError, ClientRequest, OutputMode};
 use br_llm_clients_gcp_vertex::VertexClient;
 use br_llm_messages::ModelResponse;
 
+use crate::observed::observed_call;
 use crate::report::{has_text, print_request_id, variant};
 use crate::sink::CountingSink;
 use crate::thread::Thread;
@@ -13,7 +14,7 @@ pub async fn call(
     request: &ClientRequest,
     sink: &mut CountingSink,
 ) -> CallOutcome {
-    let outcome = client.call(request, sink).await;
+    let outcome = observed_call(client, request, sink).await;
     print_request_id(&outcome);
     outcome
 }

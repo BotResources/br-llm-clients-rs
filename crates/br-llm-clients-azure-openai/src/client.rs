@@ -1,7 +1,9 @@
 use std::fmt;
 use std::sync::Arc;
 
-use br_llm_clients_common_call::{CallSpec, HttpClient, Layered, run};
+use br_llm_clients_common_call::{
+    CallEndpoint, CallSpec, HttpClient, Layered, ObservedClient, RawUsageCell, run, run_observed,
+};
 use br_llm_clients_core::{
     BoxFuture, CallOutcome, Client, ClientRequest, ClientSettings, StreamSink,
 };
@@ -12,9 +14,11 @@ use crate::dialect::route_dialect;
 use crate::hooks::AzureOpenAiHooks;
 use crate::route::route_endpoint;
 use crate::validate;
+use crate::{PROVIDER_NAME, api::Route};
 
 #[derive(Clone)]
 pub struct AzureOpenAiClient {
+    observed: CallEndpoint,
     spec: Arc<CallSpec>,
     settings: ClientSettings,
     endpoint: String,
@@ -37,6 +41,7 @@ impl AzureOpenAiClient {
         let authorizer = validate::key_authorizer(&key)?;
         let api_version = validate::api_version(&version)?;
         let route = api.route();
+        let observed = CallEndpoint::new(PROVIDER_NAME, dialect_name(route), &endpoint);
         let endpoint = route_endpoint(endpoint, route, api_version, settings.model().as_str())?;
         let dialect = route_dialect(&settings, api)?;
         let endpoint_text = endpoint.to_string();
@@ -54,7 +59,15 @@ impl AzureOpenAiClient {
             spec: Arc::new(spec),
             settings,
             endpoint: endpoint_text,
+            observed,
         })
+    }
+}
+
+fn dialect_name(route: Route) -> &'static str {
+    match route {
+        Route::ChatCompletions => br_llm_clients_api_openai_chat_completions::DIALECT_NAME,
+        Route::Responses => br_llm_clients_api_openai_responses::DIALECT_NAME,
     }
 }
 
@@ -69,6 +82,21 @@ impl Client for AzureOpenAiClient {
 
     fn settings(&self) -> &ClientSettings {
         &self.settings
+    }
+}
+
+impl ObservedClient for AzureOpenAiClient {
+    fn endpoint(&self) -> &CallEndpoint {
+        &self.observed
+    }
+
+    fn call_observed<'a>(
+        &'a self,
+        request: &'a ClientRequest,
+        sink: &'a mut dyn StreamSink,
+        raw_usage: &'a RawUsageCell,
+    ) -> BoxFuture<'a, CallOutcome> {
+        Box::pin(run_observed(&self.spec, request, sink, raw_usage))
     }
 }
 

@@ -1,10 +1,11 @@
 use br_llm_clients_azure_openai::{AzureOpenAiClient, Value};
-use br_llm_clients_core::{Client, Parameter, ParameterKind, Parameters, ToolSpec};
+use br_llm_clients_core::{Parameter, ParameterKind, Parameters, ToolSpec};
 use br_llm_messages::{
     BlockId, EntryId, RuntimeToolCall, RuntimeToolResult, RuntimeToolResults, ToolName, TurnEntry,
 };
 
 use crate::Failure;
+use crate::observed::observed_call;
 use crate::sink::{QuietSink, answer_text};
 use crate::thread::{Thread, text_block};
 
@@ -55,7 +56,7 @@ pub async fn weather(client: &AzureOpenAiClient) -> Result<bool, Failure> {
     for round in 1..=MAX_ROUNDS {
         println!("  round {round}");
         let request = thread.request(SYSTEM, vec![tool.clone()])?;
-        let outcome = client.call(&request, &mut QuietSink).await;
+        let outcome = observed_call(client, &request, &mut QuietSink).await;
         let response = match outcome.into_parts().1 {
             Ok(response) => response,
             Err(error) => {

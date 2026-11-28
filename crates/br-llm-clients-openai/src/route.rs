@@ -13,11 +13,14 @@ fn invalid(error: ConfigError) -> OpenAiBuildError {
     OpenAiBuildError::InvalidEndpoint { reason }
 }
 
-pub(crate) fn responses_endpoint(base: Option<Endpoint>) -> Result<Endpoint, OpenAiBuildError> {
-    let base = match base {
-        Some(base) => base,
-        None => Endpoint::https(DEFAULT_BASE).map_err(invalid)?,
-    };
+pub(crate) fn base_of(base: Option<Endpoint>) -> Result<Endpoint, OpenAiBuildError> {
+    match base {
+        Some(base) => Ok(base),
+        None => Endpoint::https(DEFAULT_BASE).map_err(invalid),
+    }
+}
+
+pub(crate) fn responses_endpoint(base: Endpoint) -> Result<Endpoint, OpenAiBuildError> {
     base.join_segment("v1")
         .and_then(|versioned| versioned.join_segment("responses"))
         .map_err(invalid)

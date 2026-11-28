@@ -13,6 +13,8 @@ use br_llm_clients_litellm::LiteLlmClient;
 mod checks;
 #[path = "live_check_support/env.rs"]
 mod env;
+#[path = "live_check_support/observed.rs"]
+mod observed;
 #[path = "live_check_support/show.rs"]
 mod show;
 #[path = "live_check_support/sink.rs"]

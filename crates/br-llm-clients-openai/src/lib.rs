@@ -20,6 +20,8 @@ mod refine;
 mod route;
 mod validate;
 
+pub const PROVIDER_NAME: &str = "openai";
+
 pub use br_llm_clients_api_openai_responses::{
     Map, PromptCacheMode, ReasoningParameter, ReasoningSummary, ServiceTier, Value,
 };
@@ -30,3 +32,6 @@ pub use build_error::OpenAiBuildError;
 pub use client::OpenAiClient;
 pub use config::OpenAiConfig;
 pub use profile::ModelProfile;
+
+#[cfg(test)]
+mod endpoint_tests;

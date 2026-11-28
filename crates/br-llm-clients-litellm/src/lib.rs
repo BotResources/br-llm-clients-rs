@@ -27,6 +27,8 @@ mod secrets;
 mod session_id;
 
 #[cfg(test)]
+mod endpoint_tests;
+#[cfg(test)]
 mod session_id_tests;
 #[cfg(test)]
 mod session_tests;
@@ -34,6 +36,8 @@ mod session_tests;
 mod test_server;
 #[cfg(test)]
 mod test_support;
+
+pub const PROVIDER_NAME: &str = "litellm";
 
 pub use api_family::ApiFamily;
 pub use br_llm_clients_api_anthropic_messages::{

@@ -1,7 +1,8 @@
 use br_llm_clients_anthropic::{AnthropicClient, CacheTtl};
-use br_llm_clients_core::{CallOutcome, Client, OutputMode};
+use br_llm_clients_core::{CallOutcome, OutputMode};
 use br_llm_messages::Uuid;
 
+use crate::observed::observed_call;
 use crate::report::{QuietSink, answered};
 use crate::thread::{Failure, Thread};
 
@@ -23,14 +24,14 @@ pub(crate) async fn one_hour_cache_read(client: &AnthropicClient) -> Result<(), 
     let request = thread.request(&archive(), Vec::new(), OutputMode::Plain)?;
     let first = counts(
         "first",
-        client.call(&request, &mut QuietSink::default()).await,
+        observed_call(client, &request, &mut QuietSink::default()).await,
     )?;
     if first.input <= SMALLEST_PROMPT {
         return Err("the request is not more than 4096 tokens".into());
     }
     let second = counts(
         "second",
-        client.call(&request, &mut QuietSink::default()).await,
+        observed_call(client, &request, &mut QuietSink::default()).await,
     )?;
     if second.read == 0 {
         return Err("the second call read nothing from the cache".into());

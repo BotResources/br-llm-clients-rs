@@ -1,11 +1,12 @@
 use br_llm_clients_core::{
-    CallOutcome, Client, ClientError, ClientRequest, OutputMode, Parameter, ParameterKind,
-    Parameters, StructuredShape,
+    CallOutcome, ClientError, ClientRequest, OutputMode, Parameter, ParameterKind, Parameters,
+    StructuredShape,
 };
 use br_llm_clients_litellm::{LiteLlmClient, Map, Value};
 use br_llm_messages::ContentBlock;
 
 use crate::Failure;
+use crate::observed::observed_call;
 use crate::show;
 use crate::sink::CountingSink;
 use crate::thread::Thread;
@@ -24,7 +25,7 @@ pub async fn call(
     request: &ClientRequest,
 ) -> (CallOutcome, usize) {
     let mut sink = CountingSink::default();
-    let outcome = client.call(request, &mut sink).await;
+    let outcome = observed_call(client, request, &mut sink).await;
     println!("[{label}] deltas received: {}", sink.deltas);
     show::outcome(label, &outcome);
     (outcome, sink.deltas)
