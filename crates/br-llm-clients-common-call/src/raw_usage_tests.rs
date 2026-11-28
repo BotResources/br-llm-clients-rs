@@ -251,3 +251,27 @@ fn given_a_cell_when_cloned_then_both_share_it_and_debug_shows_no_member() {
     assert_eq!(format!("{cell:?}"), "RawUsageCell { holds: true }");
     assert_eq!(RawUsageCell::default().get(), None);
 }
+
+#[tokio::test]
+async fn given_the_same_request_when_sent_by_run_and_run_observed_then_the_bytes_on_the_wire_are_equal()
+ {
+    let bytes = stream_with(&[first(), second()]);
+    let server = TestServer::start(move |_| http("200 OK", &[], &bytes)).await;
+    let dialect = new_dialect();
+    let request = user_request();
+    let plain_spec = spec(&dialect, &server);
+    let _ = run(&plain_spec, &request, &mut RecordingSink::default()).await;
+    let observed_spec = spec(&dialect, &server);
+    let _ = run_observed(
+        &observed_spec,
+        &request,
+        &mut RecordingSink::default(),
+        &RawUsageCell::new(),
+    )
+    .await;
+    let received = server.requests();
+    assert_eq!(received.len(), 2);
+    assert_eq!(received[0].request_line, received[1].request_line);
+    assert_eq!(received[0].headers, received[1].headers);
+    assert_eq!(received[0].body, received[1].body);
+}
