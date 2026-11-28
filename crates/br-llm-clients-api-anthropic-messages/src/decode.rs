@@ -4,6 +4,7 @@ use br_llm_messages::ResponseEnding;
 use crate::decode_blocks::Blocks;
 use crate::decode_envelope::{Envelope, read};
 use crate::decode_fields::{Fields, malformed};
+use crate::decode_raw_usage::RawUsage;
 use crate::decode_usage::UsageRecord;
 
 pub(crate) struct Decoder {
@@ -11,6 +12,7 @@ pub(crate) struct Decoder {
     pub(crate) started: bool,
     pub(crate) stop_reason: Option<ResponseEnding>,
     pub(crate) usage: UsageRecord,
+    pub(crate) raw_usage: RawUsage,
 }
 
 impl Decoder {
@@ -20,6 +22,7 @@ impl Decoder {
             started: false,
             stop_reason: None,
             usage: UsageRecord::default(),
+            raw_usage: RawUsage::default(),
         }
     }
 

@@ -7,6 +7,30 @@ separately from the other crates of the repository. Format follows
 Release headings are plain `## X.Y.Z` — the release pipeline greps that exact
 form to decide whether a version ships.
 
+## Unreleased
+
+## 0.3.0
+
+Opens the line 0.3 (Libraries registry: minor 0.3 of `br-llm-clients-api-openai-responses`).
+The decoder gives the raw usage of the call. With the same stream, every other event, the
+`Usage` event and every `PayloadError` are as in 0.2.0; the body, the headers, the options and
+the error tables are as in 0.2.0.
+
+### Added
+
+- `DIALECT_NAME`, the text `openai-responses`, at the root of the crate. A provider library
+  gives it as the dialect of its `CallEndpoint`.
+- `ProviderEvent::RawUsage`: the `usage` object of the response of the terminal event
+  (`response.completed`, `response.incomplete`, `response.failed`), as the API gives it, every
+  member kept (`input_tokens_details.cache_write_tokens_details` and unknown members
+  included). It comes right after the `Usage` event and before the `Model` event. An absent
+  or null `usage` gives none; a `usage` that is not an object is a `PayloadError`, as before.
+  The `usage` of an event that is not a terminal event is not read.
+
+### Changed
+
+- The crate builds on `br-llm-clients-common-call` 0.3 (its `Dialect` is the one of 0.3).
+
 ## 0.2.0
 
 Dated 2026-10-29. This is a breaking line: the library implements the `Dialect`

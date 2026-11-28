@@ -16,6 +16,7 @@ mod decode_blocks;
 mod decode_envelope;
 mod decode_fields;
 mod decode_message;
+mod decode_raw_usage;
 mod decode_stop;
 mod decode_usage;
 mod dialect;
@@ -29,6 +30,8 @@ mod errors;
 mod options;
 mod options_error;
 mod replay_formats;
+
+pub const DIALECT_NAME: &str = "anthropic-messages";
 
 pub use cache_options::MessagesCacheOptions;
 pub use cache_ttl::CacheTtl;
@@ -51,6 +54,8 @@ mod decode_hold_tests;
 mod decode_message_id_tests;
 #[cfg(test)]
 mod decode_message_tests;
+#[cfg(test)]
+mod decode_raw_usage_tests;
 #[cfg(test)]
 mod decode_shape_tests;
 #[cfg(test)]

@@ -9,6 +9,28 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.3.0
+
+Opens the line 0.3 (Libraries registry: minor 0.3 of
+`br-llm-clients-api-openai-chat-completions`). The decoder gives the raw usage of the call.
+With the same stream, every other event, every `Usage` event and every `PayloadError` are as
+in 0.2.0; the body, the headers, the options and the error codes are as in 0.2.0.
+
+### Added
+
+- `DIALECT_NAME`, the text `openai-chat-completions`, at the root of the crate. A provider
+  library gives it as the dialect of its `CallEndpoint`.
+- `ProviderEvent::RawUsage`: each chunk whose top-level `usage` is an object gives one
+  `RawUsage` with that object, after the `Usage` event of the chunk when there is one, also
+  when the object holds neither `prompt_tokens` nor `completion_tokens`. The objects are not
+  merged: the raw usage of a call is the `usage` of the last chunk that held one. Every
+  member is kept, unknown members (such as a cost that a gateway adds) included. A null
+  `usage` gives nothing; a `usage` that is not an object is a `PayloadError`, as before.
+
+### Changed
+
+- The crate builds on `br-llm-clients-common-call` 0.3 (its `Dialect` is the one of 0.3).
+
 ## 0.2.0
 
 Built on `br-llm-clients-common-call` 0.2, `br-llm-clients-core` 0.5 and `br-llm-messages` 2.1.

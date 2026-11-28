@@ -44,12 +44,23 @@ pub(crate) fn data(json: &str) -> Payload {
     Payload::new(kind, json)
 }
 
-pub(crate) fn decode_stream(structured_mode: bool, stream: &str) -> Vec<ProviderEvent> {
+pub(crate) fn without_raw_usage(events: Vec<ProviderEvent>) -> Vec<ProviderEvent> {
+    events
+        .into_iter()
+        .filter(|event| !matches!(event, ProviderEvent::RawUsage(_)))
+        .collect()
+}
+
+pub(crate) fn decode_stream_all(structured_mode: bool, stream: &str) -> Vec<ProviderEvent> {
     let mut decoder = decoder(structured_mode);
     payloads(stream)
         .into_iter()
         .flat_map(|payload| decoder.payload(payload).expect("a readable payload"))
         .collect()
+}
+
+pub(crate) fn decode_stream(structured_mode: bool, stream: &str) -> Vec<ProviderEvent> {
+    without_raw_usage(decode_stream_all(structured_mode, stream))
 }
 
 pub(crate) struct Session {
@@ -76,6 +87,10 @@ impl Session {
     }
 
     pub(crate) fn feed(&mut self, json: &str) -> Result<Vec<ProviderEvent>, PayloadError> {
+        self.feed_all(json).map(without_raw_usage)
+    }
+
+    pub(crate) fn feed_all(&mut self, json: &str) -> Result<Vec<ProviderEvent>, PayloadError> {
         self.decoder.payload(data(json))
     }
 

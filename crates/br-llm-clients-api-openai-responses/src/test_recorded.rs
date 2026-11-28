@@ -39,6 +39,13 @@ pub(crate) fn decode_all(
 }
 
 pub(crate) fn decode_recording(recording: &Recording, mode: &OutputMode) -> Vec<ProviderEvent> {
+    decode_recording_all(recording, mode)
+        .into_iter()
+        .filter(|event| !matches!(event, ProviderEvent::RawUsage(_)))
+        .collect()
+}
+
+pub(crate) fn decode_recording_all(recording: &Recording, mode: &OutputMode) -> Vec<ProviderEvent> {
     let payloads = payloads_of(&[recording.body.as_bytes()]);
     decode_all(&dialect(ReasoningLevel::Off), mode, payloads)
 }

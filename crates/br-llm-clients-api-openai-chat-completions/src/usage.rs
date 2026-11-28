@@ -24,6 +24,10 @@ pub(crate) fn read(
     Ok(build(counts(usage, cache_read_field)?))
 }
 
+pub(crate) fn raw(chunk: &Map<String, Value>) -> Option<Map<String, Value>> {
+    present(chunk, "usage").and_then(Value::as_object).cloned()
+}
+
 fn counts(
     usage: &Map<String, Value>,
     cache_read_field: Option<&str>,

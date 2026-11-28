@@ -45,6 +45,8 @@ pub use br_llm_clients_core::{
     ReasoningLevel, RenderedHistory,
 };
 pub use br_llm_messages::{ModelName, ResponseEnding, Usage};
+pub const DIALECT_NAME: &str = "openai-chat-completions";
+
 pub use dialect::ChatCompletionsDialect;
 pub use max_tokens_field::MaxTokensField;
 pub use options::ChatCompletionsOptions;
@@ -109,6 +111,8 @@ mod options_new_tests;
 mod options_reserved_tests;
 #[cfg(test)]
 mod options_tests;
+#[cfg(test)]
+mod raw_usage_tests;
 #[cfg(test)]
 mod reasoning_omit_tests;
 #[cfg(test)]

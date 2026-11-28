@@ -9,6 +9,34 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.0
+
+Opens the line 0.4 (Libraries registry: minor 0.4 of
+`br-llm-clients-api-anthropic-messages`). The decoder gives the raw usage of the call. With
+the same stream, every other event, every `Usage` event and every `PayloadError` are as in
+0.3.0; the body, the headers, the options, the error tables and the Helm chart are as in
+0.3.0.
+
+### Added
+
+- `DIALECT_NAME`, the text `anthropic-messages`, at the root of the crate. A provider library
+  gives it as the dialect of its `CallEndpoint`.
+- `ProviderEvent::RawUsage`: the decoder keeps one JSON object, merged from the
+  `message.usage` of `message_start` and then from the `usage` of each `message_delta`, in the
+  order of the stream. The merge is member by member: a later member that is present and not
+  null replaces the stored one, a null member leaves it, two objects are merged in the same
+  way, and a member that the later object does not hold stays. So `cache_creation` (with
+  `ephemeral_5m_input_tokens` and `ephemeral_1h_input_tokens`), `service_tier`,
+  `inference_geo` and `speed`, which the API gives in `message_start` only, stay in the raw
+  usage. No member is read, renamed or converted; unknown members are kept.
+- After a payload that changed the raw usage, the decoder gives one `RawUsage` with the whole
+  raw usage, after the `Usage` event of that payload when there is one. A payload that leaves
+  it unchanged, an absent or null `usage`, and a stream with no usage give none.
+
+### Changed
+
+- The crate builds on `br-llm-clients-common-call` 0.3 (its `Dialect` is the one of 0.3).
+
 ## 0.3.0
 
 Opens the line 0.3: an operator can choose the lifetime of the cache that
