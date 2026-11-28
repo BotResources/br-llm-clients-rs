@@ -133,6 +133,18 @@ pub(crate) fn feed(
     decoder: &mut dyn PayloadDecoder,
     data: &str,
 ) -> Result<Vec<ProviderEvent>, PayloadError> {
+    feed_raw(decoder, data).map(|events| {
+        events
+            .into_iter()
+            .filter(|event| !matches!(event, ProviderEvent::RawUsage(_)))
+            .collect()
+    })
+}
+
+pub(crate) fn feed_raw(
+    decoder: &mut dyn PayloadDecoder,
+    data: &str,
+) -> Result<Vec<ProviderEvent>, PayloadError> {
     decoder.payload(Payload::new(None, data))
 }
 

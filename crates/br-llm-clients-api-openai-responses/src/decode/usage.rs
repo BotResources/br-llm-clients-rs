@@ -1,6 +1,6 @@
 use br_llm_clients_common_call::PayloadError;
 use br_llm_messages::Usage;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use super::event::EventType;
 
@@ -79,4 +79,8 @@ fn with_count(usage: Usage, count: Option<u64>, add: fn(Usage, u64) -> Usage) ->
         Some(count) => add(usage, count),
         None => usage,
     }
+}
+
+pub(super) fn raw_usage_of(response: &Value) -> Option<Map<String, Value>> {
+    response.get("usage").and_then(Value::as_object).cloned()
 }

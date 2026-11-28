@@ -60,6 +60,9 @@ impl ChatCompletionsDecoder {
         if let Some(usage) = usage::read(chunk, self.cache_read_field.as_deref())? {
             events.push(ProviderEvent::Usage(usage));
         }
+        if let Some(raw) = usage::raw(chunk) {
+            events.push(ProviderEvent::RawUsage(raw));
+        }
         Ok(events)
     }
 }

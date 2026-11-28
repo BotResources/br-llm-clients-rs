@@ -25,6 +25,13 @@ pub(crate) fn structured_decoder() -> Box<dyn PayloadDecoder> {
 }
 
 pub(crate) fn feed(decoder: &mut Box<dyn PayloadDecoder>, event: &Value) -> Vec<ProviderEvent> {
+    feed_all(decoder, event)
+        .into_iter()
+        .filter(|event| !matches!(event, ProviderEvent::RawUsage(_)))
+        .collect()
+}
+
+pub(crate) fn feed_all(decoder: &mut Box<dyn PayloadDecoder>, event: &Value) -> Vec<ProviderEvent> {
     decoder
         .payload(Payload::new(None, event.to_string()))
         .expect("the payload is readable")

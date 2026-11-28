@@ -28,6 +28,8 @@ mod schema;
 mod structured;
 mod tools;
 
+pub const DIALECT_NAME: &str = "openai-responses";
+
 pub use dialect::OpenAiResponses;
 pub use option_values::{PromptCacheMode, ServiceTier};
 pub use options::{Options, ReasoningParameter, ReasoningSummary};
@@ -46,6 +48,8 @@ mod decode_error_event_tests;
 mod decode_error_nested_tests;
 #[cfg(test)]
 mod decode_item_state_tests;
+#[cfg(test)]
+mod decode_raw_usage_tests;
 #[cfg(test)]
 mod decode_reasoning_done_tests;
 #[cfg(test)]

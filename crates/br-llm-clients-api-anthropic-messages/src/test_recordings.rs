@@ -2,7 +2,7 @@ use crate::test_recorded::*;
 use crate::test_streams::*;
 use crate::test_streams_constructed::*;
 
-pub(crate) const RECORDINGS: [(&str, &str, &str); 13] = [
+pub(crate) const RECORDINGS: [(&str, &str, &str); 14] = [
     ("BASIC", BASIC, RECORDED_ON),
     ("TOOL_USE", TOOL_USE, RECORDED_ON),
     ("THINKING", THINKING, RECORDED_ON),
@@ -23,6 +23,11 @@ pub(crate) const RECORDINGS: [(&str, &str, &str); 13] = [
         "REDACTED_THINKING_REAL",
         REDACTED_THINKING_REAL,
         RECORDED_ON,
+    ),
+    (
+        "BEDROCK_CACHE_WRITE",
+        BEDROCK_CACHE_WRITE,
+        USAGE_RECORDED_ON,
     ),
 ];
 
@@ -69,7 +74,7 @@ fn given_the_stream_fixtures_when_listed_then_every_one_carries_the_recording_da
     assert_eq!(listed, declared);
     assert!(!RECORDED_ON.is_empty());
     for (name, stream, date) in RECORDINGS {
-        assert_eq!(date, RECORDED_ON, "{name}");
+        assert!(date == RECORDED_ON || date == USAGE_RECORDED_ON, "{name}");
         assert!(stream.starts_with("event: message_start\n"), "{name}");
     }
 }
