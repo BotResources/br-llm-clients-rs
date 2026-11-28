@@ -2,6 +2,8 @@ use std::process::ExitCode;
 
 #[path = "live_check/checks.rs"]
 mod checks;
+#[path = "live_check/observed.rs"]
+mod observed;
 #[path = "live_check/setup.rs"]
 mod setup;
 #[path = "live_check/sink.rs"]

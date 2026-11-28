@@ -1,7 +1,8 @@
-use br_llm_clients_core::{Client, ClientError};
+use br_llm_clients_core::ClientError;
 use br_llm_clients_openai::{ModelProfile, OpenAiClient};
 
 use crate::Failure;
+use crate::observed::observed_call;
 use crate::setup::Setup;
 use crate::sink::{QuietSink, TextDeltaSink, answer_text};
 use crate::thread::Thread;
@@ -19,7 +20,7 @@ fn show_count(name: &str, count: Option<u64>) {
 
 pub async fn plain(client: &OpenAiClient) -> Result<bool, Failure> {
     let request = Thread::new(QUESTION)?.request(SYSTEM, Vec::new())?;
-    let outcome = client.call(&request, &mut QuietSink).await;
+    let outcome = observed_call(client, &request, &mut QuietSink).await;
     match outcome.result() {
         Ok(response) => {
             let text = answer_text(response);
@@ -37,7 +38,7 @@ pub async fn streaming(client: &OpenAiClient) -> Result<bool, Failure> {
     let request = Thread::new("Count from one to ten in words.")?.request(SYSTEM, Vec::new())?;
     let mut sink = TextDeltaSink::default();
     print!("  stream: ");
-    let outcome = client.call(&request, &mut sink).await;
+    let outcome = observed_call(client, &request, &mut sink).await;
     println!();
     println!("  text deltas: {}", sink.text_deltas);
     if let Err(error) = outcome.result() {
@@ -49,7 +50,7 @@ pub async fn streaming(client: &OpenAiClient) -> Result<bool, Failure> {
 
 pub async fn usage(client: &OpenAiClient) -> Result<bool, Failure> {
     let request = Thread::new(QUESTION)?.request(SYSTEM, Vec::new())?;
-    let outcome = client.call(&request, &mut QuietSink).await;
+    let outcome = observed_call(client, &request, &mut QuietSink).await;
     if let Err(error) = outcome.result() {
         println!("  error: {error}");
         return Ok(false);
@@ -68,7 +69,7 @@ pub async fn usage(client: &OpenAiClient) -> Result<bool, Failure> {
 pub async fn unknown_model(setup: &Setup) -> Result<bool, Failure> {
     let client = setup.client(UNKNOWN_MODEL, &ModelProfile::gpt_5_4_mini())?;
     let request = Thread::new(QUESTION)?.request(SYSTEM, Vec::new())?;
-    let outcome = client.call(&request, &mut QuietSink).await;
+    let outcome = observed_call(&client, &request, &mut QuietSink).await;
     match outcome.result() {
         Err(ClientError::ModelNotFound) => {
             println!("  error kind: ModelNotFound");

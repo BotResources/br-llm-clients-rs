@@ -1,22 +1,24 @@
 use std::fmt;
 use std::sync::Arc;
 
-use br_llm_clients_api_anthropic_messages::{AnthropicMessages, MessagesOptions};
+use br_llm_clients_api_anthropic_messages::{AnthropicMessages, DIALECT_NAME, MessagesOptions};
 use br_llm_clients_common_call::{
-    Authorizer, CallSpec, HttpClient, Layered, Secret, SecretLog, run,
+    Authorizer, CallEndpoint, CallSpec, HttpClient, Layered, ObservedClient, RawUsageCell, Secret,
+    SecretLog, run, run_observed,
 };
 use br_llm_clients_common_http::ApiKeyAuthorizer;
 use br_llm_clients_core::{
     BoxFuture, CallOutcome, Client, ClientRequest, ClientSettings, StreamSink,
 };
 
+use crate::PROVIDER_NAME;
 use crate::build_error::BedrockBuildError;
 use crate::capabilities;
 use crate::config::BedrockConfig;
 use crate::credential::BedrockCredential;
 use crate::hooks::BedrockHooks;
 use crate::region;
-use crate::route::messages_endpoint;
+use crate::route::{base_of, messages_endpoint};
 use crate::sigv4::Sigv4Authorizer;
 use crate::visible::is_visible;
 
@@ -24,6 +26,7 @@ const API_KEY_HEADER: &str = "x-api-key";
 
 #[derive(Clone)]
 pub struct BedrockClient {
+    observed: CallEndpoint,
     spec: Arc<CallSpec>,
     settings: ClientSettings,
     region: String,
@@ -52,7 +55,10 @@ impl BedrockClient {
         region::check(&region)?;
         check_credential(&credential)?;
         let base_override = base.is_some();
-        let endpoint = messages_endpoint(&region, base)?;
+        let base = base_of(&region, base)?;
+        let observed =
+            CallEndpoint::new(PROVIDER_NAME, DIALECT_NAME, &base).with_region(region.clone());
+        let endpoint = messages_endpoint(base)?;
         let authorization = authorization(credential, &region)?;
         let dialect = Layered::new(
             Arc::new(AnthropicMessages::with_options(
@@ -76,6 +82,7 @@ impl BedrockClient {
             settings,
             region,
             base_override,
+            observed,
         })
     }
 }
@@ -126,6 +133,21 @@ impl Client for BedrockClient {
 
     fn settings(&self) -> &ClientSettings {
         &self.settings
+    }
+}
+
+impl ObservedClient for BedrockClient {
+    fn endpoint(&self) -> &CallEndpoint {
+        &self.observed
+    }
+
+    fn call_observed<'a>(
+        &'a self,
+        request: &'a ClientRequest,
+        sink: &'a mut dyn StreamSink,
+        raw_usage: &'a RawUsageCell,
+    ) -> BoxFuture<'a, CallOutcome> {
+        Box::pin(run_observed(&self.spec, request, sink, raw_usage))
     }
 }
 

@@ -9,6 +9,31 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.0
+
+Opens the line 0.4 (Libraries registry: minor 0.4 of `br-llm-clients-aws-bedrock`). The calls, the
+bodies, the headers, the errors and the capabilities are those of 0.3; with the new items
+unused, a call sends the same request and gives the same outcome as on the line 0.3.
+
+### Added
+
+- `PROVIDER_NAME`, the text `aws-bedrock`, at the root of the crate. It names this library in the
+  `CallEndpoint` of every client.
+- `BedrockClient` implements `ObservedClient` of `br-llm-clients-common-call` 0.3. `endpoint` gives
+  the `CallEndpoint` that `new` builds once: the provider `PROVIDER_NAME`, the dialect
+  `anthropic-messages` (the `DIALECT_NAME` of the api library), the base URL of the base of the config, or the default base `https://bedrock-runtime.{region}.amazonaws.com/` of the region when the config gives none, and the region of the config. The requested model is the model id the body sends, such as the inference profile `eu.anthropic.claude-haiku-5-5`, while the model that answered, in the report, can be `claude-haiku-5-5`. Building it
+  adds no failure to `new`. `call_observed` runs `run_observed` on the `CallSpec` of the client
+  with the cell of the caller and returns the outcome unchanged. `call` and the `Debug` of a
+  client are unchanged.
+- The requested model of a call is the model of the settings, the model id that the request
+  sends unchanged.
+
+### Changed
+
+- The crate builds on `br-llm-clients-common-call` 0.3 and `br-llm-clients-api-anthropic-messages` 0.4.
+- The live check makes each call that gets an answer with `call_observed`, and prints the
+  `CallEndpoint` of the client and the raw usage that the cell holds after the call.
+
 ## 0.3.0
 
 Opens the line 0.3: an operator can choose the lifetime of the prompt cache, five minutes (the

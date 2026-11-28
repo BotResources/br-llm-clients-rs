@@ -1,4 +1,4 @@
-use br_llm_clients_core::{Client, ClientRequest, OutputMode};
+use br_llm_clients_core::{ClientRequest, OutputMode};
 use br_llm_clients_openai::OpenAiClient;
 use br_llm_messages::{
     AITurn, AgentId, Author, ClosureReason, Conversation, ConversationId, EntryId, HumanId,
@@ -7,6 +7,7 @@ use br_llm_messages::{
 };
 
 use crate::Failure;
+use crate::observed::observed_call;
 use crate::sink::QuietSink;
 
 const AUTHOR: &str = "live-check";
@@ -35,7 +36,7 @@ impl Dialogue {
         self.ask(blocks)?;
         let reply = TurnId::mint();
         let request = self.request(system, reply)?;
-        let outcome = client.call(&request, &mut QuietSink).await;
+        let outcome = observed_call(client, &request, &mut QuietSink).await;
         match outcome.into_parts().1 {
             Ok(response) => {
                 self.answer(reply, response.clone())?;

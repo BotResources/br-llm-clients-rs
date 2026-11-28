@@ -7,7 +7,8 @@
 
 use std::process::ExitCode;
 
-use br_llm_clients_core::{CallOutcome, Client, ClientError, OutputMode};
+use br_llm_clients_common_call::ObservedClient;
+use br_llm_clients_core::{CallOutcome, ClientError, OutputMode};
 use br_llm_clients_omlx::Secret;
 
 #[path = "live_check_support/cache.rs"]
@@ -16,6 +17,8 @@ mod cache;
 mod checks;
 #[path = "live_check_support/env.rs"]
 mod env;
+#[path = "live_check_support/observed.rs"]
+mod observed;
 #[path = "live_check_support/show.rs"]
 mod show;
 #[path = "live_check_support/sink.rs"]
@@ -116,7 +119,7 @@ fn request_id(outcome: &CallOutcome) -> bool {
         .is_some_and(|id| !id.is_empty())
 }
 
-async fn unknown_model(client: &dyn Client) -> Result<bool, Failure> {
+async fn unknown_model(client: &dyn ObservedClient) -> Result<bool, Failure> {
     let request =
         thread::Thread::new("Say hello.")?.request(None, Vec::new(), OutputMode::Plain)?;
     let (outcome, _) = checks::call(client, "9 unknown model", &request).await;

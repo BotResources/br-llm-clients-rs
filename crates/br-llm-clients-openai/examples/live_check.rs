@@ -6,6 +6,8 @@ mod base;
 mod checks;
 #[path = "live_check/dialogue.rs"]
 mod dialogue;
+#[path = "live_check/observed.rs"]
+mod observed;
 #[path = "live_check/picture_check.rs"]
 mod picture_check;
 #[path = "live_check/pictures.rs"]

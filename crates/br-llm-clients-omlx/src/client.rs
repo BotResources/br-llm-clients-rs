@@ -1,7 +1,10 @@
 use std::fmt;
 use std::sync::Arc;
 
-use br_llm_clients_common_call::{CallSpec, Layered, run};
+use br_llm_clients_api_openai_chat_completions::DIALECT_NAME;
+use br_llm_clients_common_call::{
+    CallEndpoint, CallSpec, Layered, ObservedClient, RawUsageCell, run, run_observed,
+};
 use br_llm_clients_common_http::{
     Authorizer, BearerAuthorizer, Endpoint, HttpClient, NoAuthorizer,
 };
@@ -9,6 +12,7 @@ use br_llm_clients_core::{
     BoxFuture, CallOutcome, Client, ClientRequest, ClientSettings, DefaultIdSource, StreamSink,
 };
 
+use crate::PROVIDER_NAME;
 use crate::build_error::OmlxBuildError;
 use crate::check_key::check_key;
 use crate::config::OmlxConfig;
@@ -19,6 +23,7 @@ use crate::route::route_endpoint;
 
 #[derive(Clone)]
 pub struct OmlxClient {
+    observed: CallEndpoint,
     settings: ClientSettings,
     spec: Arc<CallSpec>,
     endpoint: Endpoint,
@@ -47,6 +52,7 @@ impl OmlxClient {
             check_key(key)?;
         }
         check_extra_headers(&extra_headers, &base)?;
+        let observed = CallEndpoint::new(PROVIDER_NAME, DIALECT_NAME, &base);
         let endpoint = route_endpoint(&base)?;
         let chat = chat_dialect(&settings, reasoning_table, extra_body, reasoning_carry_back)?;
         let hooks = OmlxHooks::new(settings.clone(), capabilities);
@@ -71,6 +77,7 @@ impl OmlxClient {
             key: key.is_some(),
             extra_headers: extra_header_count,
             reasoning_carry_back,
+            observed,
         })
     }
 }
@@ -86,6 +93,21 @@ impl Client for OmlxClient {
 
     fn settings(&self) -> &ClientSettings {
         &self.settings
+    }
+}
+
+impl ObservedClient for OmlxClient {
+    fn endpoint(&self) -> &CallEndpoint {
+        &self.observed
+    }
+
+    fn call_observed<'a>(
+        &'a self,
+        request: &'a ClientRequest,
+        sink: &'a mut dyn StreamSink,
+        raw_usage: &'a RawUsageCell,
+    ) -> BoxFuture<'a, CallOutcome> {
+        Box::pin(run_observed(&self.spec, request, sink, raw_usage))
     }
 }
 

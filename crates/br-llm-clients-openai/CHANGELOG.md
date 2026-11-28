@@ -7,6 +7,33 @@ separately from the other crates of the repository. Format follows
 Release headings are plain `## X.Y.Z` — the release pipeline greps that exact
 form to decide whether a version ships.
 
+## Unreleased
+
+## 0.2.0
+
+Opens the line 0.2 (Libraries registry: minor 0.2 of `br-llm-clients-openai`). The calls, the
+bodies, the headers, the errors and the capabilities are those of 0.1; with the new items
+unused, a call sends the same request and gives the same outcome as on the line 0.1.
+
+### Added
+
+- `PROVIDER_NAME`, the text `openai`, at the root of the crate. It names this library in the
+  `CallEndpoint` of every client.
+- `OpenAiClient` implements `ObservedClient` of `br-llm-clients-common-call` 0.3. `endpoint` gives
+  the `CallEndpoint` that `new` builds once: the provider `PROVIDER_NAME`, the dialect
+  `openai-responses` (the `DIALECT_NAME` of the api library), the base URL of the base of the config, or the default base `https://api.openai.com` when the config gives none, and no region: a regional host is a base. Building it
+  adds no failure to `new`. `call_observed` runs `run_observed` on the `CallSpec` of the client
+  with the cell of the caller and returns the outcome unchanged. `call` and the `Debug` of a
+  client are unchanged.
+- The requested model of a call is the model of the settings, the model id that the request
+  sends unchanged.
+
+### Changed
+
+- The crate builds on `br-llm-clients-common-call` 0.3 and `br-llm-clients-api-openai-responses` 0.3.
+- The live check makes each call that gets an answer with `call_observed`, and prints the
+  `CallEndpoint` of the client and the raw usage that the cell holds after the call.
+
 ## 0.1.0
 
 Dated 2026-10-30. First release. The library is built on
