@@ -9,11 +9,13 @@ use br_llm_clients_common_http::{
     Authorizer, BearerAuthorizer, Endpoint, HttpClient, NoAuthorizer,
 };
 use br_llm_clients_core::{
-    BoxFuture, CallOutcome, Client, ClientRequest, ClientSettings, DefaultIdSource, StreamSink,
+    BoxFuture, CallOutcome, Capabilities, CapabilitiesSpec, Client, ClientRequest, ClientSettings,
+    DefaultIdSource, StreamSink,
 };
 
 use crate::PROVIDER_NAME;
 use crate::build_error::MlxVlmBuildError;
+use crate::cache_section;
 use crate::check_key::check_key;
 use crate::config::MlxVlmConfig;
 use crate::extra_headers::check_extra_headers;
@@ -25,6 +27,7 @@ use crate::route::route_endpoint;
 pub struct MlxVlmClient {
     observed: CallEndpoint,
     settings: ClientSettings,
+    capabilities: Capabilities,
     spec: Arc<CallSpec>,
     endpoint: Endpoint,
     key: bool,
@@ -55,7 +58,9 @@ impl MlxVlmClient {
         let observed = CallEndpoint::new(PROVIDER_NAME, DIALECT_NAME, &base);
         let endpoint = route_endpoint(&base)?;
         let chat = chat_dialect(&settings, reasoning_table, extra_body, reasoning_carry_back)?;
-        let hooks = MlxVlmHooks::new(settings.clone(), capabilities);
+        cache_section::check(&settings)?;
+        let capabilities = without_compaction(&capabilities);
+        let hooks = MlxVlmHooks::new(settings.clone(), capabilities.clone());
         let authorizer: Arc<dyn Authorizer> = match &key {
             Some(key) => Arc::new(BearerAuthorizer::new(key)),
             None => Arc::new(NoAuthorizer),
@@ -67,11 +72,13 @@ impl MlxVlmClient {
             authorizer,
             http,
         )
+        .with_provider(PROVIDER_NAME)
         .with_extra_headers(extra_headers)
         .with_secrets(key.iter().cloned().collect())
         .with_id_source(id_source.unwrap_or_else(|| Arc::new(DefaultIdSource)));
         Ok(Self {
             settings,
+            capabilities,
             spec: Arc::new(spec),
             endpoint,
             key: key.is_some(),
@@ -93,6 +100,10 @@ impl Client for MlxVlmClient {
 
     fn settings(&self) -> &ClientSettings {
         &self.settings
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        self.capabilities.clone()
     }
 }
 
@@ -121,4 +132,11 @@ impl fmt::Debug for MlxVlmClient {
             .field("reasoning_carry_back", &self.reasoning_carry_back)
             .finish_non_exhaustive()
     }
+}
+
+fn without_compaction(capabilities: &Capabilities) -> Capabilities {
+    Capabilities::normalized(CapabilitiesSpec {
+        compaction: false,
+        ..capabilities.spec().clone()
+    })
 }

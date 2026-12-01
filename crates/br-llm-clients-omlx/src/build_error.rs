@@ -9,4 +9,6 @@ pub enum OmlxBuildError {
     InvalidEndpoint { reason: String },
     #[error("invalid dialect options: {reason}")]
     InvalidDialectOptions { reason: String },
+    #[error("invalid cache options: {reason}")]
+    InvalidCacheOptions { reason: String },
 }

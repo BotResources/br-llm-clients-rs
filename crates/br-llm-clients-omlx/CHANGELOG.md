@@ -9,6 +9,21 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.3.0
+
+Opens the line 0.3. The calls and the errors of a call are those of 0.2, except as listed.
+
+### Added
+
+- `Client::capabilities` answers the operator capabilities with `compaction` false.
+- The client reads its own key of `cache_options` at build. Only an empty object is accepted; any other value fails with `InvalidCacheOptions`, whatever the cache requirement.
+- A stored Compaction goes out as user text. The tool-call ban is sent as `tool_choice` `none` when tools are declared.
+- The call report names the provider.
+
+### Changed
+
+- A native compaction request is refused with `CompactionNotSupported`.
+
 ## 0.2.0
 
 Opens the line 0.2 (Libraries registry: minor 0.2 of `br-llm-clients-omlx`). The calls, the

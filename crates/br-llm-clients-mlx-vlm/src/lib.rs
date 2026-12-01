@@ -10,6 +10,7 @@
 )]
 
 mod build_error;
+mod cache_section;
 mod check_key;
 mod client;
 mod config;
@@ -35,4 +36,12 @@ pub use config::MlxVlmConfig;
 pub use serde_json::{Map, Value};
 
 #[cfg(test)]
+mod cache_tests;
+#[cfg(test)]
+mod compaction_tests;
+#[cfg(test)]
 mod endpoint_tests;
+#[cfg(test)]
+mod test_support;
+#[cfg(test)]
+mod test_wire;
