@@ -9,6 +9,22 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.3.0
+
+Opens the line 0.3. The headers, the errors of a call and the capabilities are those of 0.2, except that `capabilities` states no compaction.
+
+### Changed
+
+- Breaking, the prompt cache key and the cache mode move from the config to the settings: the client reads them from the `responses` member of its own section (`openai`) of the cache options of the settings, and sends them only when the `CacheRequirement` is `Required`. `OpenAiConfig` loses `with_prompt_cache_key` and `with_cache_mode`, and the crate no longer re-exports `PromptCacheMode`.
+- The crate builds on `br-llm-clients-core` 0.6, `br-llm-clients-common-call` 0.4 and `br-llm-clients-api-openai-responses` 0.4.
+
+### Added
+
+- `OpenAiBuildError::InvalidCacheOptions`: the section `openai` is not an object, holds a member other than `responses`, or holds a `responses` that the dialect refuses. It is refused when the client is built, whatever the `CacheRequirement`. Its reason names the member and holds no value.
+- `capabilities` of `Client`: the capabilities of the profile with `compaction` false.
+- The provider name `openai` is set on every `CallReport`, with `CallSpec::with_provider`.
+- A request that forbids tool calls sends `tool_choice` `none` (the dialect parameter stays `Sent`). A live check of the cache read with it is not part of this release.
+
 ## 0.2.0
 
 Opens the line 0.2 (Libraries registry: minor 0.2 of `br-llm-clients-openai`). The calls, the

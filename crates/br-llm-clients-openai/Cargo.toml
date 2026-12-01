@@ -17,3 +17,4 @@ thiserror = "2"
 [dev-dependencies]
 br-llm-messages = { git = "https://github.com/BotResources/br-llm-messages-rs", tag = "br-llm-messages/v2.1.0", version = "2.2.0", features = ["mint"] }
 tokio = { version = "1", features = ["macros", "rt"] }
+serde_json = "1"
