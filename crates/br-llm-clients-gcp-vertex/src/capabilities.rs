@@ -27,7 +27,10 @@ pub(crate) fn of_model(model: &str) -> Capabilities {
     match model {
         "claude-fable-5-1" | "claude-opus-5-5" | "claude-sonnet-5-5" => declared(&WITHOUT_OFF),
         "claude-haiku-5-5" => declared(&WITH_OFF),
-        _ => Capabilities::everything(),
+        _ => Capabilities::normalized(CapabilitiesSpec {
+            compaction: false,
+            ..CapabilitiesSpec::everything()
+        }),
     }
 }
 
@@ -36,6 +39,7 @@ fn declared(levels: &[ReasoningLevel]) -> Capabilities {
         reasoning_levels: Accepted::Only(levels.to_vec()),
         max_output_tokens: CapabilitiesSpec::max_output_tokens_of(OUTPUT_CEILING),
         structured_output_with_tools: false,
+        compaction: true,
         ..CapabilitiesSpec::everything()
     })
 }

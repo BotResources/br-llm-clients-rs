@@ -23,6 +23,7 @@ mod location;
 mod project;
 mod route;
 mod service_account_key;
+mod settings_cache;
 
 pub const PROVIDER_NAME: &str = "gcp-vertex";
 
@@ -36,4 +37,8 @@ pub use credential::VertexCredential;
 pub use service_account_key::ServiceAccountKey;
 
 #[cfg(test)]
+mod capabilities_tests;
+#[cfg(test)]
 mod endpoint_tests;
+#[cfg(test)]
+mod settings_cache_tests;
