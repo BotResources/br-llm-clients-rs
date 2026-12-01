@@ -13,6 +13,7 @@ mod cache_options;
 mod cache_ttl;
 mod decode;
 mod decode_blocks;
+mod decode_compaction;
 mod decode_envelope;
 mod decode_fields;
 mod decode_message;
@@ -23,13 +24,16 @@ mod dialect;
 mod encode;
 mod encode_blocks;
 mod encode_messages;
+mod encode_native_block;
 mod encode_schema;
 mod encode_settings;
 mod encode_tools;
 mod errors;
+mod native_refusal;
 mod options;
 mod options_error;
 mod replay_formats;
+mod tool_ban;
 
 pub const DIALECT_NAME: &str = "anthropic-messages";
 
@@ -39,6 +43,7 @@ pub use dialect::AnthropicMessages;
 pub use options::{MessagesOptions, ModelPlacement, VersionPlacement};
 pub use options_error::OptionsError;
 pub use serde_json::{Map, Value};
+pub use tool_ban::ToolBanParameter;
 
 #[cfg(test)]
 mod cache_options_tests;
@@ -48,6 +53,8 @@ mod cache_ttl_tests;
 mod decode_block_delta_tests;
 #[cfg(test)]
 mod decode_block_start_tests;
+#[cfg(test)]
+mod decode_compaction_tests;
 #[cfg(test)]
 mod decode_hold_tests;
 #[cfg(test)]
@@ -71,6 +78,8 @@ mod encode_block_extras_tests;
 #[cfg(test)]
 mod encode_cache_tests;
 #[cfg(test)]
+mod encode_compaction_tests;
+#[cfg(test)]
 mod encode_envelope_tests;
 #[cfg(test)]
 mod encode_messages_tests;
@@ -82,6 +91,8 @@ mod encode_refusal_tests;
 mod encode_structured_tests;
 #[cfg(test)]
 mod encode_thinking_tests;
+#[cfg(test)]
+mod encode_tool_ban_tests;
 #[cfg(test)]
 mod encode_tools_tests;
 #[cfg(test)]
@@ -101,6 +112,8 @@ mod refine_rules_tests;
 #[cfg(test)]
 mod refine_table_tests;
 #[cfg(test)]
+mod refusal_compaction_tests;
+#[cfg(test)]
 mod run_combined_tests;
 #[cfg(test)]
 mod run_interleaved_tests;
@@ -118,6 +131,8 @@ mod run_truncation_tests;
 mod static_tests;
 #[cfg(test)]
 mod test_call;
+#[cfg(test)]
+mod test_compaction;
 #[cfg(test)]
 mod test_decode;
 #[cfg(test)]

@@ -18,7 +18,7 @@ pub(crate) fn uuid_of(n: u64) -> Uuid {
     Uuid::from_u128(0x0190_0000_0000_7000_8000_0000_0000_0000 | u128::from(n))
 }
 
-fn fresh() -> Uuid {
+pub(crate) fn fresh() -> Uuid {
     uuid_of(NEXT.fetch_add(1, Ordering::Relaxed))
 }
 
@@ -26,7 +26,7 @@ pub(crate) fn block_id() -> BlockId {
     BlockId::from_uuid(fresh()).expect("a block id")
 }
 
-fn entry_id() -> EntryId {
+pub(crate) fn entry_id() -> EntryId {
     EntryId::from_uuid(fresh()).expect("an entry id")
 }
 
@@ -38,7 +38,7 @@ pub(crate) fn reply_entry() -> EntryId {
     EntryId::from_uuid(uuid_of(0x2000)).expect("an entry id")
 }
 
-fn agent() -> AgentId {
+pub(crate) fn agent() -> AgentId {
     AgentId::from_uuid(uuid_of(0x3000)).expect("an agent id")
 }
 

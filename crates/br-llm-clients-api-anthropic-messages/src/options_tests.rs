@@ -7,7 +7,7 @@ use crate::{
     AnthropicMessages, CacheTtl, MessagesOptions, ModelPlacement, OptionsError, VersionPlacement,
 };
 
-pub(crate) const RESERVED: [&str; 10] = [
+pub(crate) const RESERVED: [&str; 11] = [
     "model",
     "max_tokens",
     "stream",
@@ -18,6 +18,7 @@ pub(crate) const RESERVED: [&str; 10] = [
     "output_config",
     "cache_control",
     "anthropic_version",
+    "compaction",
 ];
 
 fn object(value: Value) -> Map<String, Value> {

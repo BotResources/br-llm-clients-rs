@@ -1,4 +1,4 @@
-use br_llm_clients_core::{ClientError, RenderedPart, RenderedResultPart};
+use br_llm_clients_core::{ClientError, RenderedPart, RenderedResultPart, compaction_text};
 use br_llm_messages::{
     ContentBlock, ImageBlock, ImageSource, MediaType, RedactedThinkingBlock, RuntimeToolCall,
     ThinkingBlock,
@@ -29,6 +29,7 @@ pub(crate) fn part_value(part: &RenderedPart) -> Result<Value, ClientError> {
             ..
         } => tool_result(wire_id, *is_error, parts),
         RenderedPart::Block(block) => content_block(block),
+        RenderedPart::Compaction(compaction) => Ok(text_block(compaction_text(compaction))),
         _ => Err(invalid(
             "a part of a kind that this version does not encode",
         )),

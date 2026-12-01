@@ -9,6 +9,56 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.5.0
+
+Opens the line 0.5 (Libraries registry: minor 0.5 of
+`br-llm-clients-api-anthropic-messages`): the native compaction of the API and the ban on tool
+calls. With the default options, for a request with no Compaction entry, no ban on tool calls
+and no instructions for a native compaction, the body, the headers, the decoder, the error
+tables and the Helm chart are as in 0.4.0.
+
+### Added
+
+- `MessagesOptions::with_native_compaction(platform)`. A provider library sets it with its
+  `PROVIDER_NAME`, only for a model that declares `compaction`. With it, the dialect:
+  - sends a request built with `with_compaction` with the member
+    `compaction: {"type":"summarize","instructions":…}`, every other member unchanged;
+  - reads a `compaction` block of the reply into one `ProviderEvent::Compaction` at its
+    `content_block_stop`: the `content` as the summary, character for character, the
+    `signature` as replay material in the format `br-llm-clients-api-anthropic-messages/compaction`;
+    a blank summary gives no block, a block with no signature has no replay material;
+  - sends a stored Compaction entry as the native block `{"type":"compaction","content","signature"}`
+    when the part is the first of the rendering, its replay material is text in the compaction
+    format and its producer names the platform of the options. The block opens an assistant
+    message, or heads the next assistant message when its own user message holds nothing else.
+- The compaction header `anthropic-beta: compact-2026-09-04` on a request for a native
+  compaction and on a request that holds a native block, and on no other request.
+- `encode_after_refusal`: after a 400 whose `error.details.error_code` is
+  `compaction_signature_invalid` or `compaction_content_mismatch`, for a request that held a
+  native block and asks for no native compaction, the same request in the text form (no native
+  block, no compaction header). `run` of `br-llm-clients-common-call` sends it once.
+- `ToolBanParameter` (`Sent`, the default, or `Omitted`) and
+  `MessagesOptions::with_tool_ban_parameter`. For a request built with
+  `with_tool_calls_forbidden` that declares at least one tool, the body holds
+  `tool_choice: {"type":"none"}`; not with `Omitted`, and not when the extra body holds `tool_choice`.
+
+### Changed
+
+- Builds on `br-llm-clients-core` 0.6, `br-llm-clients-common-call` 0.4 and `br-llm-messages` 2.2.
+- A Compaction entry that does not go in its native form is sent as user text, the text of
+  `compaction_text` of the core. It is never a reason to refuse.
+- Without the native compaction option, a request for a native compaction is refused with
+  `CompactionNotSupported`, and a `compaction` block in a reply is a `PayloadError`, as in 0.4.0.
+- The extra body refuses one more member, `compaction`.
+- The `Debug` of the options shows the platform of the native compaction and the `ToolBanParameter`.
+
+### Not verified
+
+- The stream shape of the native block (the fixture follows the documentation, read on
+  2026-11-27), the place of the two refusal codes in the body of a 400 on a streamed request,
+  and a request with the native block at the head of an assistant message that has other
+  blocks. Each needs a recorded real call.
+
 ## 0.4.0
 
 Opens the line 0.4 (Libraries registry: minor 0.4 of

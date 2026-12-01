@@ -2,6 +2,7 @@ use br_llm_clients_common_call::PayloadError;
 use br_llm_messages::{ReplayFormat, ReplayMaterial, ReplayPayload};
 
 pub(crate) const SIGNATURE_FORMAT: &str = "br-llm-clients-api-anthropic-messages/signature";
+pub(crate) const COMPACTION_FORMAT: &str = "br-llm-clients-api-anthropic-messages/compaction";
 pub(crate) const REDACTED_DATA_FORMAT: &str = "br-llm-clients-api-anthropic-messages/redacted-data";
 
 pub(crate) fn replay_format(name: &str) -> Result<ReplayFormat, PayloadError> {

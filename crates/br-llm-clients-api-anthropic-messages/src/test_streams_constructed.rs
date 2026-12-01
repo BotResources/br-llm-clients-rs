@@ -149,3 +149,26 @@ event: message_stop
 data: {"type":"message_stop"}
 
 "#;
+
+pub(crate) const NATIVE_COMPACTION: &str = r#"event: message_start
+data: {"type":"message_start","message":{"id":"msg_compaction","type":"message","role":"assistant","model":"claude-haiku-5-5","content":[],"stop_reason":null,"usage":{"input_tokens":0,"output_tokens":0}}}
+
+event: ping
+data: {"type":"ping"}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"compaction","content":"Summary: the user named Recipe, Ingredient and Step.\n  Remaining work: fields.","signature":"EuYBCkQYsig-of-the-block"}}
+
+event: ping
+data: {"type":"ping"}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"compaction"},"usage":{"input_tokens":0,"output_tokens":0,"iterations":[{"type":"compaction","input_tokens":144,"output_tokens":276}]}}
+
+event: message_stop
+data: {"type":"message_stop"}
+
+"#;
