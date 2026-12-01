@@ -79,11 +79,15 @@ mod encode_block_extras_tests;
 #[cfg(test)]
 mod encode_cache_tests;
 #[cfg(test)]
+mod encode_compaction_last_assistant_tests;
+#[cfg(test)]
 mod encode_compaction_tests;
 #[cfg(test)]
 mod encode_envelope_tests;
 #[cfg(test)]
 mod encode_messages_tests;
+#[cfg(test)]
+mod encode_prefix_breakpoint_tests;
 #[cfg(test)]
 mod encode_reasoning_tests;
 #[cfg(test)]

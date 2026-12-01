@@ -2,7 +2,7 @@ use br_llm_clients_common_call::EncodedRequest;
 use br_llm_clients_core::{ClientError, ClientRequest, OutputMode, RenderedHistory};
 use serde_json::{Map, Value, json};
 
-use crate::encode_messages::encode_messages;
+use crate::encode_messages::{LastAssistant, encode_messages};
 pub(crate) use crate::encode_settings::EncodeSettings;
 use crate::encode_settings::{cache_control, thinking};
 use crate::encode_shared_breakpoint::mark_before_last_user_text;
@@ -25,6 +25,14 @@ pub(crate) struct Encoded {
     pub(crate) carries_native_block: bool,
 }
 
+/// Puts `cache` on the last tool definition: with no system prompt, it closes the part of the
+/// prefix that every call of the conversation shares.
+fn mark_last_tool(tools: &mut [Value], cache: &Value) {
+    if let Some(Value::Object(tool)) = tools.last_mut() {
+        tool.insert("cache_control".to_owned(), cache.clone());
+    }
+}
+
 pub(crate) fn encode(
     settings: &EncodeSettings,
     request: &ClientRequest,
@@ -44,7 +52,12 @@ pub(crate) fn encode(
     if matches!(request.output(), OutputMode::Structured(_)) && !request.tools().is_empty() {
         return Err(ClientError::StructuredOutputWithToolsNotSupported);
     }
-    let mut messages = encode_messages(history, native_platform)?;
+    let last_assistant = if request.compaction_instructions().is_some() {
+        LastAssistant::Summarized
+    } else {
+        LastAssistant::Refused
+    };
+    let mut messages = encode_messages(history, native_platform, last_assistant)?;
     if let Some(cache) = &cache {
         mark_before_last_user_text(&mut messages.values, cache);
     }
@@ -58,8 +71,19 @@ pub(crate) fn encode(
     body.insert("max_tokens".to_owned(), json!(settings.max_tokens()));
     body.insert("stream".to_owned(), Value::Bool(true));
     body.insert("messages".to_owned(), Value::Array(messages.values));
-    if let Some(system) = request.system() {
-        body.insert("system".to_owned(), json!(system.as_str()));
+    let mut tools = tools;
+    match (request.system(), &cache) {
+        (Some(system), Some(cache)) => {
+            body.insert(
+                "system".to_owned(),
+                json!([{"type": "text", "text": system.as_str(), "cache_control": cache}]),
+            );
+        }
+        (Some(system), None) => {
+            body.insert("system".to_owned(), json!(system.as_str()));
+        }
+        (None, Some(cache)) => mark_last_tool(&mut tools, cache),
+        (None, None) => {}
     }
     let bans_tools = request.tool_calls_forbidden()
         && !tools.is_empty()

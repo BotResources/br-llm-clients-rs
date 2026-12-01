@@ -60,6 +60,14 @@ tables and the Helm chart are as in 0.4.0.
   at most two of the four breakpoints. Thinking, redacted thinking and compaction blocks are
   passed over. A request that ends with tool results, or that holds one user text only, is sent as
   before.
+- With the cache required, the system prompt is sent as one text block that carries an explicit
+  breakpoint with the top-level lifetime, so the system prompt and the tools are read on every
+  call, also after a compaction changes the start of the messages. With no system prompt, the
+  last tool definition carries it. Without the cache, the system prompt stays a plain string. A
+  request uses at most three of the four breakpoints.
+- A compaction request (`with_compaction`) may end with an assistant message: the API generates no
+  reply after the messages, so the prefill refusal does not apply (on-demand compaction page). A
+  request for a reply that ends with an assistant message is still refused.
 
 ### Not verified
 
