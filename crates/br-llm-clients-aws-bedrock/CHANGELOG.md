@@ -14,7 +14,9 @@ form to decide whether a version ships.
 Opens the line 0.5 (Libraries registry: minor 0.5 of `br-llm-clients-aws-bedrock`). It moves to
 `br-llm-clients-core` 0.6, `br-llm-clients-common-call` 0.4, `br-llm-clients-api-anthropic-messages`
 0.5 and `br-llm-messages` 2.2. A request with no compaction, no ban on tool calls and no cache
-section in the settings sends the same body and headers as on the line 0.4.
+section in the settings sends the same body and headers as on the line 0.4 when the cache is not
+required. When the cache is required, the body also carries the block markers of the dialect 0.5:
+one that closes the tools and the system prompt, one before a closing user text.
 
 ### Added
 

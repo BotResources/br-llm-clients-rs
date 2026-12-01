@@ -15,7 +15,10 @@ Opens the line 0.5 (Libraries registry: minor 0.5 of
 `br-llm-clients-api-anthropic-messages`): the native compaction of the API and the ban on tool
 calls. With the default options, for a request with no Compaction entry, no ban on tool calls
 and no instructions for a native compaction, the body, the headers, the decoder, the error
-tables and the Helm chart are as in 0.4.0.
+tables and the Helm chart are as in 0.4.0 when the cache is not required. When the cache is
+required, the body changes (see Changed): besides the top-level automatic `cache_control`, it
+carries block markers, one that closes the tools and the system prompt and one before a closing
+user text.
 
 ### Added
 
