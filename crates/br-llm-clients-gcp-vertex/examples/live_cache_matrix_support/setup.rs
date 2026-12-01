@@ -64,12 +64,7 @@ impl Setup {
 
     /// A call spec that sends what the dialect encodes, reshaped by `form`.
     pub fn form_spec(&self, form: Form, http: &HttpClient) -> Result<CallSpec, String> {
-        let settings = self.settings()?;
-        let options = MessagesOptions::new()
-            .with_model_placement(ModelPlacement::Omitted)
-            .with_version_placement(VersionPlacement::Body(VERTEX_VERSION.to_owned()))
-            .with_cache_ttl(VertexCache::default().messages().ttl());
-        let inner = Arc::new(AnthropicMessages::with_options(&settings, options));
+        let inner = Arc::new(self.dialect()?);
         let source = GoogleTokenSource::new(Arc::clone(&self.google_key), http.clone())?;
         let cache = TokenCache::new(Arc::new(source));
         let secrets = cache.secrets();
@@ -82,6 +77,16 @@ impl Setup {
         )
         .with_secrets(secrets)
         .with_provider(PROVIDER_NAME))
+    }
+
+    /// The dialect as the client builds it for a model with no native compaction: the bytes
+    /// of a request with no compaction are the ones the client sends.
+    pub fn dialect(&self) -> Result<AnthropicMessages, String> {
+        let options = MessagesOptions::new()
+            .with_model_placement(ModelPlacement::Omitted)
+            .with_version_placement(VersionPlacement::Body(VERTEX_VERSION.to_owned()))
+            .with_cache_ttl(VertexCache::default().messages().ttl());
+        Ok(AnthropicMessages::with_options(&self.settings()?, options))
     }
 
     fn settings(&self) -> Result<ClientSettings, String> {

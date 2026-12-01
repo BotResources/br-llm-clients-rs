@@ -1,6 +1,6 @@
 //! Live cache matrix on Vertex AI: prints, for each call, the input tokens, the cache write
-//! and read tokens and the request id. It makes real, billed calls (about 45 for the whole
-//! matrix, each near 6 000 input tokens) and takes about 10 minutes.
+//! and read tokens and the request id. It makes real, billed calls (about 60 for the whole
+//! matrix, each near 6 000 to 12 000 input tokens) and takes about 15 minutes.
 //!
 //! Run (one command; credentials come from the environment only, nothing is printed of them):
 //!
@@ -11,7 +11,8 @@
 //! ```
 //!
 //! Optional: `VERTEX_AI_MODEL` (default `claude-opus-5-5`); `MATRIX_GROUPS`, a comma list of
-//! `summary`, `compaction`, `loop` (default: all three).
+//! `summary`, `compaction`, `lag`, `loop` (default: all four). For the age-of-entry control
+//! and the loop alone (about 22 calls, 4 minutes): `MATRIX_GROUPS=lag,loop`.
 //!
 //! Groups:
 //! 1. `summary` — the text summary pair. Call A is the first step of a tool loop; call B is
@@ -25,8 +26,13 @@
 //!    pair sends call A twice.
 //! 2. `compaction` — a native compaction of a history that ends with an assistant reply,
 //!    sent by `VertexClient` as is, then two calls after it.
-//! 3. `loop` — a tool loop of 3 steps sent by `VertexClient` as is, with a long system prompt
-//!    (the breakpoint after the system and the tools).
+//! 3. `lag` — the control for the age of a cache entry: the same request sent twice with a
+//!    pause of 0, 2, 5, 10 or 20 s between the two, each pause with its own nonce.
+//! 4. `loop` — a tool loop of 3 steps sent by `VertexClient` as is, with a long system prompt
+//!    (the breakpoint after the system and the tools); once with no pause between the steps,
+//!    once with a pause of 10 s. The note of each step gives a digest of the bytes before the
+//!    messages, the place of each `cache_control` marker and the beta header list, as the
+//!    dialect encodes them.
 
 use std::fmt::Display;
 use std::process::ExitCode;
@@ -35,6 +41,8 @@ use std::time::Duration;
 use br_llm_clients_common_http::HttpConfig;
 use br_llm_clients_gcp_vertex::HttpClient;
 
+#[path = "live_cache_matrix_support/bytes.rs"]
+mod bytes;
 #[path = "live_cache_matrix_support/client_call.rs"]
 mod client_call;
 #[path = "live_cache_matrix_support/compaction_after_reply.rs"]
@@ -45,6 +53,8 @@ mod filler;
 mod form;
 #[path = "live_cache_matrix_support/google_token.rs"]
 mod google_token;
+#[path = "live_cache_matrix_support/lag.rs"]
+mod lag;
 #[path = "live_cache_matrix_support/quiet.rs"]
 mod quiet;
 #[path = "live_cache_matrix_support/row.rs"]
@@ -59,6 +69,8 @@ mod thread;
 mod tool_loop;
 #[path = "live_cache_matrix_support/weather.rs"]
 mod weather;
+
+const LOOP_PAUSE: Duration = Duration::from_secs(10);
 
 pub(crate) fn fail(error: impl Display) -> String {
     error.to_string()
@@ -109,8 +121,15 @@ async fn run(setup: setup::Setup) -> Result<(), String> {
     if setup.runs("compaction") {
         compaction_after_reply::run(&setup.client(&http)?, &mut table).await?;
     }
+    if setup.runs("lag") {
+        lag::run(&setup.client(&http)?, &mut table).await?;
+    }
     if setup.runs("loop") {
-        tool_loop::run(&setup.client(&http)?, &mut table).await?;
+        let client = setup.client(&http)?;
+        let dialect = setup.dialect()?;
+        for pause in [Duration::ZERO, LOOP_PAUSE] {
+            tool_loop::run(&client, &dialect, pause, &mut table).await?;
+        }
     }
     table.print();
     Ok(())

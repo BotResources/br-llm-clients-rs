@@ -85,6 +85,8 @@ mod encode_compaction_tests;
 #[cfg(test)]
 mod encode_envelope_tests;
 #[cfg(test)]
+mod encode_loop_prefix_tests;
+#[cfg(test)]
 mod encode_messages_tests;
 #[cfg(test)]
 mod encode_prefix_breakpoint_tests;

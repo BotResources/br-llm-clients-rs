@@ -75,9 +75,18 @@ tables and the Helm chart are as in 0.4.0.
   2026-11-27), the place of the two refusal codes in the body of a 400 on a streamed request,
   and a request with the native block at the head of an assistant message that has other
   blocks. Each needs a recorded real call.
-- The explicit breakpoint before a closing user text: on Vertex (`claude-opus-5-5`) a summary
-  request without it read the cache of the step before in 1 call of 6. Whether it now reads every
-  time is not yet measured live.
+- The cache form. Measured on Vertex (`claude-opus-5-5`, 2026-12-02): a text summary request sent
+  5 s or 30 s after its step reads the whole step prefix in 12 of 12 pairs with the form this
+  version sends (top-level automatic `cache_control` and block markers), with or without the ban
+  on tool calls, and in 6 of 6 with the top-level member alone; with block markers alone it reads
+  0 in 4 of 4. This version keeps both: the top-level member reads the messages, the marker after
+  the system or the tools keeps that part readable after a change of the messages.
+- The first calls after a prefix change read nothing on Vertex when sent at once after the call
+  before (steps 2 and 3 of a tool loop; the call right after a compaction), not even the system
+  and the tools. The bytes before the messages, the place of the markers and the headers are the
+  same at every step of a tool loop (test `encode_loop_prefix_tests`). Whether a cache entry is
+  readable only after some seconds is measured by the `lag` group of the Vertex example
+  `live_cache_matrix`; it is not yet measured.
 
 ## 0.4.0
 
