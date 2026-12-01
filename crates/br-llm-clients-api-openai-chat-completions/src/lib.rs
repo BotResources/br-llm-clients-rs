@@ -32,6 +32,7 @@ mod reasoning_rule;
 mod reasoning_table;
 mod request_id;
 mod stream_error;
+mod tool_ban_parameter;
 mod tool_fragments;
 mod tool_only_content;
 mod usage;
@@ -55,6 +56,7 @@ pub use reasoning_effort::ReasoningEffort;
 pub use reasoning_rule::ReasoningRule;
 pub use reasoning_table::ReasoningTable;
 pub use serde_json::{Map, Value};
+pub use tool_ban_parameter::ToolBanParameter;
 pub use tool_only_content::ToolOnlyContent;
 
 #[cfg(test)]
@@ -84,6 +86,8 @@ mod encode_body_tests;
 #[cfg(test)]
 mod encode_carry_back_tests;
 #[cfg(test)]
+mod encode_compaction_tests;
+#[cfg(test)]
 mod encode_default_bytes_tests;
 #[cfg(test)]
 mod encode_max_tokens_tests;
@@ -93,6 +97,8 @@ mod encode_merge_tests;
 mod encode_output_tests;
 #[cfg(test)]
 mod encode_refusal_tests;
+#[cfg(test)]
+mod encode_tool_ban_tests;
 #[cfg(test)]
 mod encode_tool_switches_tests;
 #[cfg(test)]

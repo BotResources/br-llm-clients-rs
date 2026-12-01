@@ -16,6 +16,7 @@ pub(crate) fn encode(
     history: &RenderedHistory,
 ) -> Result<EncodedRequest, ClientError> {
     let effort = reasoning_effort(settings, options)?;
+    refuse_native_compaction(request)?;
     let messages = messages(request, history, options)?;
     let tools = tools(request.tools())?;
     let response_format = response_format(request.output())?;
@@ -34,6 +35,9 @@ pub(crate) fn encode(
     }
     if let Some(tools) = tools {
         body.insert("tools".to_owned(), tools);
+    }
+    if bans_tool_calls(options, request) {
+        body.insert("tool_choice".to_owned(), Value::from("none"));
     }
     if let Some(response_format) = response_format {
         body.insert("response_format".to_owned(), response_format);
@@ -58,4 +62,18 @@ fn reasoning_effort(
             reason: "the reasoning table of this dialect refuses this level".to_owned(),
         }),
     }
+}
+
+fn refuse_native_compaction(request: &ClientRequest) -> Result<(), ClientError> {
+    if request.compaction_instructions().is_some() {
+        return Err(ClientError::CompactionNotSupported);
+    }
+    Ok(())
+}
+
+fn bans_tool_calls(options: &ChatCompletionsOptions, request: &ClientRequest) -> bool {
+    request.tool_calls_forbidden()
+        && !request.tools().is_empty()
+        && options.tool_ban_parameter().is_sent()
+        && !options.extra_body().contains_key("tool_choice")
 }
