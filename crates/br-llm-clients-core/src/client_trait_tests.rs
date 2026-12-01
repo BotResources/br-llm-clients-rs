@@ -9,8 +9,8 @@ use br_llm_messages::{DeltaOp, EntryId, ModelName, ResponseDelta, TurnId};
 use crate::test_support::block_on;
 use crate::thread_fixtures::{block_id, entry_id, human_thread, text_block, turn_id};
 use crate::{
-    BoxFuture, CacheRequirement, CallOutcome, CallReport, Client, ClientError, ClientRequest,
-    ClientSettings, MaxOutputTokens, OutputMode, ReasoningLevel, StreamSink,
+    BoxFuture, CacheRequirement, CallOutcome, CallReport, Capabilities, Client, ClientError,
+    ClientRequest, ClientSettings, MaxOutputTokens, OutputMode, ReasoningLevel, StreamSink,
 };
 
 struct YieldOnce(bool);
@@ -89,6 +89,10 @@ impl Client for Streaming {
 
     fn settings(&self) -> &ClientSettings {
         &self.settings
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::nothing()
     }
 }
 
@@ -211,4 +215,87 @@ fn given_one_shared_client_when_called_from_several_threads_then_each_call_owns_
             ["enter 0", "leave 0", "enter 1", "leave 1"]
         );
     }
+}
+
+struct Declared {
+    settings: ClientSettings,
+    capabilities: Capabilities,
+}
+
+impl Client for Declared {
+    fn call<'a>(
+        &'a self,
+        _request: &'a ClientRequest,
+        _sink: &'a mut dyn StreamSink,
+    ) -> BoxFuture<'a, CallOutcome> {
+        Box::pin(async {
+            CallOutcome::failure(
+                CallReport::new(Duration::from_millis(1)),
+                ClientError::Transport,
+            )
+        })
+    }
+
+    fn settings(&self) -> &ClientSettings {
+        &self.settings
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        self.capabilities.clone()
+    }
+}
+
+struct Wrapper(Box<dyn Client>);
+
+impl Client for Wrapper {
+    fn call<'a>(
+        &'a self,
+        request: &'a ClientRequest,
+        sink: &'a mut dyn StreamSink,
+    ) -> BoxFuture<'a, CallOutcome> {
+        self.0.call(request, sink)
+    }
+
+    fn settings(&self) -> &ClientSettings {
+        self.0.settings()
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        self.0.capabilities()
+    }
+}
+
+fn compacting() -> Capabilities {
+    Capabilities::normalized(crate::CapabilitiesSpec {
+        compaction: true,
+        ..crate::CapabilitiesSpec::nothing()
+    })
+}
+
+#[test]
+fn given_a_client_held_as_a_trait_object_when_asked_then_it_gives_the_declaration_of_its_model() {
+    let client: Box<dyn Client> = Box::new(Declared {
+        settings: settings("model-x", ReasoningLevel::Off),
+        capabilities: compacting(),
+    });
+    let read: fn(&dyn Client) -> Capabilities = |client| client.capabilities();
+    assert_eq!(read(client.as_ref()), compacting());
+    assert!(client.capabilities().compaction());
+}
+
+#[test]
+fn given_a_client_with_no_declaration_when_asked_then_it_gives_nothing() {
+    let client: Box<dyn Client> = Box::new(Streaming::new(0));
+    assert_eq!(client.capabilities(), Capabilities::nothing());
+}
+
+#[test]
+fn given_a_client_that_wraps_another_when_asked_then_it_gives_the_declaration_of_the_wrapped_client()
+ {
+    let inner: Box<dyn Client> = Box::new(Declared {
+        settings: settings("model-x", ReasoningLevel::Off),
+        capabilities: compacting(),
+    });
+    let wrapper: Box<dyn Client> = Box::new(Wrapper(inner));
+    assert_eq!(wrapper.capabilities(), compacting());
 }

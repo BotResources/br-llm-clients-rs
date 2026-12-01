@@ -1,6 +1,10 @@
+use std::collections::BTreeMap;
+
 use br_llm_messages::ModelName;
+use serde_json::Value;
 
 use crate::cache::CacheRequirement;
+use crate::cache_options::{CacheOptions, present_cache_options};
 use crate::max_output_tokens::MaxOutputTokens;
 use crate::reasoning::ReasoningLevel;
 use crate::schema::{self, LoadError};
@@ -12,6 +16,7 @@ pub struct ClientSettings {
     reasoning: ReasoningLevel,
     cache: CacheRequirement,
     max_output_tokens: MaxOutputTokens,
+    cache_options: CacheOptions,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -22,18 +27,26 @@ struct StoredClientSettings {
     reasoning: ReasoningLevel,
     cache: CacheRequirement,
     max_output_tokens: MaxOutputTokens,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "present_cache_options"
+    )]
+    cache_options: Option<CacheOptions>,
 }
 
 impl TryFrom<StoredClientSettings> for ClientSettings {
     type Error = LoadError;
 
     fn try_from(stored: StoredClientSettings) -> Result<Self, Self::Error> {
-        schema::check(&stored.schema)?;
+        let schema = schema::check(&stored.schema)?;
+        schema::refuse_in_previous(schema, "cache_options", stored.cache_options.is_some())?;
         Ok(Self {
             model: stored.model,
             reasoning: stored.reasoning,
             cache: stored.cache,
             max_output_tokens: stored.max_output_tokens,
+            cache_options: stored.cache_options.unwrap_or_default(),
         })
     }
 }
@@ -55,6 +68,7 @@ impl From<ClientSettings> for StoredClientSettings {
             reasoning: settings.reasoning,
             cache: settings.cache,
             max_output_tokens: settings.max_output_tokens,
+            cache_options: (!settings.cache_options.is_empty()).then_some(settings.cache_options),
         }
     }
 }
@@ -71,7 +85,13 @@ impl ClientSettings {
             reasoning,
             cache,
             max_output_tokens,
+            cache_options: CacheOptions::new(),
         }
+    }
+
+    pub fn with_cache_options(mut self, cache_options: BTreeMap<String, Value>) -> Self {
+        self.cache_options = cache_options;
+        self
     }
 
     pub fn model(&self) -> &ModelName {
@@ -88,5 +108,9 @@ impl ClientSettings {
 
     pub fn max_output_tokens(&self) -> MaxOutputTokens {
         self.max_output_tokens
+    }
+
+    pub fn cache_options(&self) -> &BTreeMap<String, Value> {
+        &self.cache_options
     }
 }

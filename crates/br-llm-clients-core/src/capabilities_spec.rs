@@ -22,6 +22,7 @@ pub struct CapabilitiesSpec {
     pub structured_output: bool,
     pub structured_output_with_tools: bool,
     pub caching: bool,
+    pub compaction: bool,
     pub images: bool,
     pub image_media_types: Accepted<MediaType>,
 }
@@ -35,6 +36,7 @@ impl CapabilitiesSpec {
             structured_output: true,
             structured_output_with_tools: true,
             caching: true,
+            compaction: true,
             images: true,
             image_media_types: Accepted::Any,
         }
@@ -48,6 +50,7 @@ impl CapabilitiesSpec {
             structured_output: false,
             structured_output_with_tools: false,
             caching: false,
+            compaction: false,
             images: false,
             image_media_types: Accepted::Only(Vec::new()),
         }

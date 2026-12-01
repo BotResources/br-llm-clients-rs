@@ -114,9 +114,10 @@ pub(crate) enum Step {
     StructuredWithTools,
     Image,
     MediaType,
+    Compaction,
 }
 
-pub(crate) const STEPS: [Step; 8] = [
+pub(crate) const STEPS: [Step; 9] = [
     Step::Reasoning,
     Step::Cache,
     Step::Tokens,
@@ -125,6 +126,7 @@ pub(crate) const STEPS: [Step; 8] = [
     Step::StructuredWithTools,
     Step::Image,
     Step::MediaType,
+    Step::Compaction,
 ];
 
 impl Step {
@@ -138,6 +140,7 @@ impl Step {
             ClientError::StructuredOutputWithToolsNotSupported => Self::StructuredWithTools,
             ClientError::ImageNotSupported => Self::Image,
             ClientError::ImageMediaTypeNotSupported { .. } => Self::MediaType,
+            ClientError::CompactionNotSupported => Self::Compaction,
             other => panic!("a case outside the check: {other:?}"),
         }
     }
@@ -151,6 +154,7 @@ pub(crate) struct CallShape {
     pub(crate) tools: bool,
     pub(crate) structured: bool,
     pub(crate) image: Option<MediaType>,
+    pub(crate) compaction: bool,
 }
 
 impl CallShape {
@@ -162,6 +166,7 @@ impl CallShape {
             tools: false,
             structured: false,
             image: None,
+            compaction: false,
         }
     }
 
@@ -184,6 +189,13 @@ impl CallShape {
             }),
             None => human_thread(vec![text_block("hello")]),
         };
-        request_of(thread, tools, output)
+        let request = request_of(thread, tools, output);
+        if self.compaction {
+            request
+                .with_compaction(crate::test_support::plain_text("summarize"))
+                .unwrap()
+        } else {
+            request
+        }
     }
 }

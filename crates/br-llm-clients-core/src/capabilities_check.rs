@@ -27,7 +27,8 @@ impl Capabilities {
         self.check_tools(request)?;
         self.check_structured_output(request)?;
         self.check_structured_output_with_tools(request)?;
-        check_images(self, request)
+        check_images(self, request)?;
+        self.check_compaction(request)
     }
 
     fn check_reasoning(&self, settings: &ClientSettings) -> Result<(), ClientError> {
@@ -75,6 +76,13 @@ impl Capabilities {
             }
             OutputMode::Structured(_) | OutputMode::Plain => Ok(()),
         }
+    }
+
+    fn check_compaction(&self, request: &ClientRequest) -> Result<(), ClientError> {
+        if request.compaction_instructions().is_some() && !self.compaction() {
+            return Err(ClientError::CompactionNotSupported);
+        }
+        Ok(())
     }
 
     fn check_structured_output_with_tools(
