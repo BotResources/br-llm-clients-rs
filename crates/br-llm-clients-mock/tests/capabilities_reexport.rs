@@ -55,6 +55,7 @@ fn given_a_spec_written_field_by_field_when_built_then_the_mock_accepts_it() {
         structured_output: true,
         structured_output_with_tools: false,
         caching: false,
+        compaction: false,
         images: true,
         image_media_types: Accepted::Only(vec![MediaType::Png]),
     };

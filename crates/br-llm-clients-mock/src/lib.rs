@@ -66,6 +66,8 @@ mod chunking_tests;
 #[cfg(test)]
 mod collision_tests;
 #[cfg(test)]
+mod compaction_tests;
+#[cfg(test)]
 mod derive_tests;
 #[cfg(test)]
 mod first_poll_tests;

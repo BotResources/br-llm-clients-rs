@@ -19,7 +19,9 @@ fn count(response: &ModelResponse) -> Counts {
     let mut counts = Counts::default();
     for block in response.blocks() {
         match block {
-            ContentBlock::Text(_) => counts.text = counts.text.saturating_add(1),
+            ContentBlock::Text(_) | ContentBlock::Compaction(_) => {
+                counts.text = counts.text.saturating_add(1)
+            }
             ContentBlock::StructuredContent(_) => {
                 counts.structured = counts.structured.saturating_add(1)
             }

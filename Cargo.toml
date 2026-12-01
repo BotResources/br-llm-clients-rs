@@ -11,3 +11,11 @@ repository = "https://github.com/BotResources/br-llm-clients-rs"
 # Development only: removed before release, replaced by the tag br-llm-messages/v2.2.0.
 [patch."https://github.com/BotResources/br-llm-messages-rs"]
 br-llm-messages = { path = "../../../../br-llm-messages-rs-wt-compaction/crates/br-llm-messages" }
+
+# Development only: removed before release, replaced by the tags of this wave.
+[patch."https://github.com/BotResources/br-llm-clients-rs"]
+br-llm-clients-core = { path = "crates/br-llm-clients-core" }
+br-llm-clients-common-call = { path = "crates/br-llm-clients-common-call" }
+br-llm-clients-api-openai-responses = { path = "crates/br-llm-clients-api-openai-responses" }
+br-llm-clients-api-openai-chat-completions = { path = "crates/br-llm-clients-api-openai-chat-completions" }
+br-llm-clients-api-anthropic-messages = { path = "crates/br-llm-clients-api-anthropic-messages" }
