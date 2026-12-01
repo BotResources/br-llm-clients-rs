@@ -9,6 +9,34 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.0
+
+### Added
+
+- `Dialect::encode_after_refusal`: asked once, with the request, the rendering
+  and the `ErrorInfo` of a refusal by status, before the dialect refines it. It
+  gives nothing (the default: the refusal goes on as before), a `ClientError`
+  (the failure of the call), or an `EncodedRequest` that `run` sends once in
+  place of the first. The call then goes on with the second response: its
+  request id, its answered model, its reply or its refusal, which is refined
+  and returned with no second resend. The times still run from the start of
+  the call. The hook is not asked for an `Error` event inside a stream, nor for
+  a failure of `send`.
+- `Layered` passes `encode_after_refusal` to the inner dialect and gives an
+  `EncodedRequest` that it returns to `after_encode` of the hooks; `check` is
+  not run again.
+- `CallSpec::with_provider`: the provider name (the `PROVIDER_NAME` of the
+  provider library), written by `run` in the `CallReport` of every call, reply
+  or refusal. A `CallSpec` made with `new` has none.
+
+### Changed
+
+- Breaking: the types of `br-llm-clients-core` that this library names are those
+  of `br-llm-clients-core` 0.6. A dialect and a `DialectHooks` written for 0.3
+  compile and behave as before. A request that holds a last user text, a ban
+  on tool calls or instructions for a native compaction is given to the
+  dialect as it is: this library reads none of the three.
+
 ## 0.3.0
 
 Dated 2026-11-28. Libraries registry: minor 0.3 of `br-llm-clients-common-call`.

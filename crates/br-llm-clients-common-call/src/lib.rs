@@ -64,6 +64,8 @@ pub use serde_json::{Map, Value};
 #[cfg(test)]
 mod answered_model_tests;
 #[cfg(test)]
+mod call_spec_provider_tests;
+#[cfg(test)]
 mod classify_stream_tests;
 #[cfg(test)]
 mod classify_tests;
@@ -119,6 +121,8 @@ mod run_json_secret_tests;
 mod run_refusal_clean_tests;
 #[cfg(test)]
 mod run_refusal_tests;
+#[cfg(test)]
+mod run_resend_tests;
 #[cfg(test)]
 mod run_retry_after_tests;
 #[cfg(test)]

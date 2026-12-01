@@ -49,6 +49,7 @@ async fn given_a_response_when_the_outcome_is_built_then_the_report_holds_the_us
     advance(Duration::from_secs(4)).await;
     let outcome = outcome(
         &Secrets::new(Vec::new()),
+        None,
         record,
         Ok(response(Some(usage(7)))),
     );
@@ -74,7 +75,7 @@ async fn given_a_response_without_usage_when_the_outcome_is_built_then_the_repor
         ..record()
     };
     let (report, result) =
-        outcome(&Secrets::new(Vec::new()), record, Ok(response(None))).into_parts();
+        outcome(&Secrets::new(Vec::new()), None, record, Ok(response(None))).into_parts();
     assert!(result.is_ok());
     assert_eq!(report.usage(), None);
 }
@@ -89,6 +90,7 @@ async fn given_a_failure_when_the_outcome_is_built_then_the_report_holds_the_las
     advance(Duration::from_secs(3)).await;
     let (report, result) = outcome(
         &Secrets::new(Vec::new()),
+        None,
         record,
         Err(ClientError::StreamTruncated),
     )
@@ -111,6 +113,7 @@ async fn given_a_failure_when_the_outcome_is_built_then_the_report_holds_the_las
 async fn given_a_failure_without_usage_when_the_outcome_is_built_then_the_report_holds_none() {
     let (report, _) = outcome(
         &Secrets::new(Vec::new()),
+        None,
         record(),
         Err(ClientError::StreamTruncated),
     )
@@ -124,7 +127,7 @@ async fn given_a_failure_with_a_secret_when_the_outcome_is_built_then_the_error_
     let error = ClientError::MalformedResponse {
         detail: "TOPSECRET".to_owned(),
     };
-    let (_, result) = outcome(&secrets, record(), Err(error)).into_parts();
+    let (_, result) = outcome(&secrets, None, record(), Err(error)).into_parts();
     assert_eq!(
         result,
         Err(ClientError::MalformedResponse {

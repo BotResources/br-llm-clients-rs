@@ -23,4 +23,13 @@ pub trait Dialect: Send + Sync {
     fn answered_model(&self, _headers: &Headers) -> Option<String> {
         None
     }
+
+    fn encode_after_refusal(
+        &self,
+        _request: &ClientRequest,
+        _history: &RenderedHistory,
+        _refusal: &ErrorInfo,
+    ) -> Option<Result<EncodedRequest, ClientError>> {
+        None
+    }
 }
