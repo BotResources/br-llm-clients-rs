@@ -21,6 +21,7 @@ const LOCATION: &str = "VERTEX_AI_LOCATION";
 const MODEL: &str = "VERTEX_AI_MODEL";
 const CREDENTIALS_FILE: &str = "VERTEX_AI_CREDENTIALS_FILE";
 const GROUPS: &str = "MATRIX_GROUPS";
+const NOTHINK_MODEL: &str = "VERTEX_AI_NOTHINK_MODEL";
 const DEFAULT_MODEL: &str = "claude-opus-5-5";
 const ALWAYS_THINKING: [&str; 3] = ["claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5"];
 const MAX_OUTPUT_TOKENS: u32 = 2048;
@@ -34,6 +35,7 @@ pub struct Setup {
     key: ServiceAccountKey,
     google_key: Arc<GoogleKey>,
     groups: Option<Vec<String>>,
+    nothink_model: Option<String>,
 }
 
 impl Setup {
@@ -53,13 +55,34 @@ impl Setup {
 
     /// The client as the platform builds it: cache required, lifetime of the configuration.
     pub fn client(&self, http: &HttpClient) -> Result<VertexClient, String> {
+        self.client_with(http, self.settings()?)
+    }
+
+    /// The client of the group with no thinking: thinking `Off`, on the model that
+    /// `VERTEX_AI_NOTHINK_MODEL` names, or on the model of the matrix.
+    pub fn nothink_client(&self, http: &HttpClient) -> Result<VertexClient, String> {
+        self.client_with(http, self.nothink_settings()?)
+    }
+
+    pub fn nothink_dialect(&self) -> Result<AnthropicMessages, String> {
+        Ok(AnthropicMessages::with_options(
+            &self.nothink_settings()?,
+            self.options(),
+        ))
+    }
+
+    fn client_with(
+        &self,
+        http: &HttpClient,
+        settings: ClientSettings,
+    ) -> Result<VertexClient, String> {
         let config = VertexConfig::new(
             self.project.clone(),
             self.location.clone(),
             VertexCredential::ServiceAccount(self.key.clone()),
         )
         .with_cache(VertexCache::default());
-        VertexClient::new(self.settings()?, config, http.clone()).map_err(fail)
+        VertexClient::new(settings, config, http.clone()).map_err(fail)
     }
 
     /// A call spec that sends what the dialect encodes, reshaped by `form`.
@@ -82,11 +105,17 @@ impl Setup {
     /// The dialect as the client builds it for a model with no native compaction: the bytes
     /// of a request with no compaction are the ones the client sends.
     pub fn dialect(&self) -> Result<AnthropicMessages, String> {
-        let options = MessagesOptions::new()
+        Ok(AnthropicMessages::with_options(
+            &self.settings()?,
+            self.options(),
+        ))
+    }
+
+    fn options(&self) -> MessagesOptions {
+        MessagesOptions::new()
             .with_model_placement(ModelPlacement::Omitted)
             .with_version_placement(VersionPlacement::Body(VERTEX_VERSION.to_owned()))
-            .with_cache_ttl(VertexCache::default().messages().ttl());
-        Ok(AnthropicMessages::with_options(&self.settings()?, options))
+            .with_cache_ttl(VertexCache::default().messages().ttl())
     }
 
     fn settings(&self) -> Result<ClientSettings, String> {
@@ -95,12 +124,12 @@ impl Setup {
         } else {
             ReasoningLevel::Off
         };
-        Ok(ClientSettings::new(
-            ModelName::new(self.model.clone()).map_err(fail)?,
-            reasoning,
-            CacheRequirement::Required,
-            MaxOutputTokens::new(MAX_OUTPUT_TOKENS).map_err(fail)?,
-        ))
+        settings_of(&self.model, reasoning)
+    }
+
+    fn nothink_settings(&self) -> Result<ClientSettings, String> {
+        let model = self.nothink_model.as_deref().unwrap_or(&self.model);
+        settings_of(model, ReasoningLevel::Off)
     }
 
     fn endpoint(&self) -> Result<Endpoint, String> {
@@ -141,6 +170,7 @@ pub fn setup() -> Result<Setup, String> {
         key,
         google_key,
         groups,
+        nothink_model: optional(NOTHINK_MODEL),
     })
 }
 
@@ -152,4 +182,13 @@ fn optional(name: &str) -> Option<String> {
     std::env::var(name)
         .ok()
         .filter(|value| !value.trim().is_empty())
+}
+
+fn settings_of(model: &str, reasoning: ReasoningLevel) -> Result<ClientSettings, String> {
+    Ok(ClientSettings::new(
+        ModelName::new(model.to_owned()).map_err(fail)?,
+        reasoning,
+        CacheRequirement::Required,
+        MaxOutputTokens::new(MAX_OUTPUT_TOKENS).map_err(fail)?,
+    ))
 }

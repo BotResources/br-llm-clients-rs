@@ -12,7 +12,14 @@ use crate::row::Table;
 use crate::thread::Thread;
 use crate::weather::{results_of, weather_tool};
 
-const GROUP: &str = "loop";
+/// How one run of the loop is made.
+pub struct LoopRun<'a> {
+    pub group: &'a str,
+    /// Waited before each step after the first.
+    pub pause: Duration,
+    /// Each step is sent twice in a row, with the same bytes.
+    pub repeat: bool,
+}
 const MAX_STEPS: usize = 5;
 const TASK: &str = "Give me the weather in Paris, then in Lyon, then in Nice. Call get_weather \
 for one city per reply, never two calls in one reply, then answer in one sentence.";
@@ -25,10 +32,10 @@ for one city per reply, never two calls in one reply, then answer in one sentenc
 pub async fn run(
     client: &VertexClient,
     dialect: &dyn Dialect,
-    pause: Duration,
+    how: LoopRun<'_>,
     table: &mut Table,
 ) -> Result<(), String> {
-    let variant = format!("pause {}s", pause.as_secs());
+    let variant = format!("pause {}s", how.pause.as_secs());
     let system = format!(
         "Run loop {}. Use get_weather to know the weather. Never guess it.\n{}",
         Uuid::now_v7(),
@@ -39,12 +46,23 @@ pub async fn run(
     thread.say(TASK)?;
     for step in 1..=MAX_STEPS {
         if step > 1 {
-            std::thread::sleep(pause);
+            std::thread::sleep(how.pause);
         }
         let request = thread.request(Some(&system), tools.clone(), OutputMode::Plain)?;
         let label = format!("step {step}");
         let note = describe(dialect, &request);
-        let outcome = client_call(client, &request, table, (GROUP, &variant, &label), &note).await;
+        let mut outcome = client_call(
+            client,
+            &request,
+            table,
+            (how.group, &variant, &label),
+            &note,
+        )
+        .await;
+        if how.repeat {
+            let again = format!("{label} again");
+            outcome = client_call(client, &request, table, (how.group, &variant, &again), "").await;
+        }
         let (_, result) = outcome.into_parts();
         let Ok(response) = result else {
             return Ok(());

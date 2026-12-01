@@ -84,12 +84,15 @@ user text.
   on tool calls, and in 6 of 6 with the top-level member alone; with block markers alone it reads
   0 in 4 of 4. This version keeps both: the top-level member reads the messages, the marker after
   the system or the tools keeps that part readable after a change of the messages.
-- The first calls after a prefix change read nothing on Vertex when sent at once after the call
-  before (steps 2 and 3 of a tool loop; the call right after a compaction), not even the system
-  and the tools. The bytes before the messages, the place of the markers and the headers are the
-  same at every step of a tool loop (test `encode_loop_prefix_tests`). Whether a cache entry is
-  readable only after some seconds is measured by the `lag` group of the Vertex example
-  `live_cache_matrix`; it is not yet measured.
+- The steps of a tool loop read nothing on Vertex (global endpoint, `claude-opus-5-5`,
+  2026-12-02), not even the system and the tools, while the same request sent twice reads the
+  whole entry at once, and a request grown by a user text only reads. The age of the entry is
+  not the cause (control: same request again after 0 to 20 s reads every time). The bytes are
+  not the cause: the members before the messages, the place of the markers and the headers are
+  the same at every step, and the messages of each step are the same bytes at the head of the
+  next (tests `encode_loop_prefix_tests`). The cause is not yet found; the control groups of the
+  Vertex example `live_cache_matrix` (`loop_replay`, `loop_nothink`, `loop_text`,
+  `loop_sysonly`, on the global and on a regional endpoint) are there to isolate it.
 
 ## 0.4.0
 

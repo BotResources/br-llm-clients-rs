@@ -10,9 +10,11 @@
 //! cargo run -p br-llm-clients-gcp-vertex --example live_cache_matrix
 //! ```
 //!
-//! Optional: `VERTEX_AI_MODEL` (default `claude-opus-5-5`); `MATRIX_GROUPS`, a comma list of
-//! `summary`, `compaction`, `lag`, `loop` (default: all four). For the age-of-entry control
-//! and the loop alone (about 22 calls, 4 minutes): `MATRIX_GROUPS=lag,loop`.
+//! Optional: `VERTEX_AI_MODEL` (default `claude-opus-5-5`); `VERTEX_AI_NOTHINK_MODEL`, the model
+//! of the groups with thinking off (default: the model of the matrix; a model that cannot turn
+//! thinking off gives an error row there); `MATRIX_GROUPS`, a comma list of the groups below
+//! (default: all). `VERTEX_AI_LOCATION` picks the endpoint: `global`, or a region such as
+//! `us-east5` for the regional endpoint.
 //!
 //! Groups:
 //! 1. `summary` — the text summary pair. Call A is the first step of a tool loop; call B is
@@ -33,6 +35,15 @@
 //!    once with a pause of 10 s. The note of each step gives a digest of the bytes before the
 //!    messages, the place of each `cache_control` marker and the beta header list, as the
 //!    dialect encodes them.
+//! 5. `loop_replay` — the tool loop with no pause, each step sent twice in a row with the same
+//!    bytes: whether the entry of a grown request exists at all.
+//! 6. `loop_nothink` — the tool loop with thinking off: whether the thinking blocks of the
+//!    history are the cause.
+//! 7. `loop_text` — 4 rounds of a user text and an assistant text, no tools, thinking off:
+//!    whether any assistant growth loses the cache, or only a tool round.
+//! 8. `loop_sysonly` — three requests with the same system and tools and another first user
+//!    message each (the second at once, the third after 10 s): whether the system + tools entry
+//!    alone is readable.
 
 use std::fmt::Display;
 use std::process::ExitCode;
@@ -40,6 +51,7 @@ use std::time::Duration;
 
 use br_llm_clients_common_http::HttpConfig;
 use br_llm_clients_gcp_vertex::HttpClient;
+use tool_loop::LoopRun;
 
 #[path = "live_cache_matrix_support/bytes.rs"]
 mod bytes;
@@ -63,6 +75,10 @@ mod row;
 mod setup;
 #[path = "live_cache_matrix_support/summary_pairs.rs"]
 mod summary_pairs;
+#[path = "live_cache_matrix_support/system_only.rs"]
+mod system_only;
+#[path = "live_cache_matrix_support/text_loop.rs"]
+mod text_loop;
 #[path = "live_cache_matrix_support/thread.rs"]
 mod thread;
 #[path = "live_cache_matrix_support/tool_loop.rs"]
@@ -128,8 +144,41 @@ async fn run(setup: setup::Setup) -> Result<(), String> {
         let client = setup.client(&http)?;
         let dialect = setup.dialect()?;
         for pause in [Duration::ZERO, LOOP_PAUSE] {
-            tool_loop::run(&client, &dialect, pause, &mut table).await?;
+            let how = LoopRun {
+                group: "loop",
+                pause,
+                repeat: false,
+            };
+            tool_loop::run(&client, &dialect, how, &mut table).await?;
         }
+    }
+    if setup.runs("loop_replay") {
+        let how = LoopRun {
+            group: "loop_replay",
+            pause: Duration::ZERO,
+            repeat: true,
+        };
+        tool_loop::run(&setup.client(&http)?, &setup.dialect()?, how, &mut table).await?;
+    }
+    if setup.runs("loop_nothink") {
+        let how = LoopRun {
+            group: "loop_nothink",
+            pause: Duration::ZERO,
+            repeat: false,
+        };
+        let client = setup.nothink_client(&http)?;
+        tool_loop::run(&client, &setup.nothink_dialect()?, how, &mut table).await?;
+    }
+    if setup.runs("loop_text") {
+        text_loop::run(
+            &setup.nothink_client(&http)?,
+            &setup.nothink_dialect()?,
+            &mut table,
+        )
+        .await?;
+    }
+    if setup.runs("loop_sysonly") {
+        system_only::run(&setup.client(&http)?, &setup.dialect()?, &mut table).await?;
     }
     table.print();
     Ok(())

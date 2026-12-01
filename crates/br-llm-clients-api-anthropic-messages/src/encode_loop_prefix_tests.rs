@@ -34,7 +34,7 @@ fn loop_requests() -> Vec<Vec<Turn>> {
             call(
                 &format!("toolu_{index}"),
                 "get_weather",
-                json!({"city": city}),
+                json!({"city": city, "days": 2.50, "limit": 1e3, "nested": {"z": 1, "a": [1.0, -0.0]}}),
             )
         })
         .collect();
@@ -124,5 +124,50 @@ fn given_the_steps_of_a_tool_loop_when_encoded_then_everything_before_the_messag
     for pair in bodies.windows(2) {
         let (before, after) = (messages(&pair[0]), messages(&pair[1]));
         assert_eq!(after[..before.len() - 1], before[..before.len() - 1]);
+    }
+}
+
+// The messages section of a raw body: the bytes between `"messages":[` and the `]` that ends it,
+// found as the start of the next member (`model` follows `messages`; the test dialect writes it).
+fn messages_section(raw: &str) -> &str {
+    let start = raw.find("\"messages\":[").expect("a messages member") + "\"messages\":[".len();
+    let end = raw[start..]
+        .find("],\"model\":")
+        .expect("the end of the messages")
+        + start;
+    &raw[start..end]
+}
+
+#[test]
+fn given_the_steps_of_a_tool_loop_when_encoded_then_the_messages_of_each_step_are_the_same_bytes_at_the_head_of_the_next()
+ {
+    let weather = tool(
+        "get_weather",
+        "Gives the weather",
+        vec![param("city", "The city", true, ParameterKind::String)],
+    );
+    let raws: Vec<String> = loop_requests()
+        .into_iter()
+        .map(|turns| {
+            let request = encode(
+                &required(),
+                &request_with(
+                    Some("rules"),
+                    turns,
+                    vec![weather.clone()],
+                    OutputMode::Plain,
+                ),
+            )
+            .expect("an encoded request");
+            String::from_utf8(request.body().to_vec()).expect("a UTF-8 body")
+        })
+        .collect();
+    for pair in raws.windows(2) {
+        let before = messages_section(&pair[0]);
+        let after = messages_section(&pair[1]);
+        assert!(
+            after.starts_with(&format!("{before},{{")),
+            "step N:   {before}\nstep N+1: {after}"
+        );
     }
 }
