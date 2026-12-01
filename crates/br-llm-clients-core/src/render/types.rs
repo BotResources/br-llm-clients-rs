@@ -1,4 +1,4 @@
-use br_llm_messages::{ContentBlock, ImageBlock, RuntimeToolCall, ToolName};
+use br_llm_messages::{Compaction, ContentBlock, ImageBlock, RuntimeToolCall, ToolName};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RenderedHistory {
@@ -57,6 +57,7 @@ pub enum RenderedPart {
         parts: Vec<RenderedResultPart>,
     },
     Block(ContentBlock),
+    Compaction(Compaction),
 }
 
 #[derive(Debug, Clone, PartialEq)]

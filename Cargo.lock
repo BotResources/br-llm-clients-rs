@@ -524,8 +524,7 @@ dependencies = [
 
 [[package]]
 name = "br-llm-messages"
-version = "2.1.0"
-source = "git+https://github.com/BotResources/br-llm-messages-rs?tag=br-llm-messages%2Fv2.1.0#639e011b5b925a86195a69dc52fe1f07e50da154"
+version = "2.2.0"
 dependencies = [
  "serde",
  "serde_json",

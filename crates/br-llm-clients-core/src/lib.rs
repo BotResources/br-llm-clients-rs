@@ -105,7 +105,7 @@ pub use output_mode::{OutputMode, StructuredShape};
 pub use reasoning::ReasoningLevel;
 pub use render::{
     RenderedHistory, RenderedMessage, RenderedPart, RenderedResultPart, RenderedRole,
-    render_history,
+    compaction_text, render_history,
 };
 pub use schema::SCHEMA_VERSION;
 pub use sink::StreamSink;

@@ -41,6 +41,15 @@ form to decide whether a version ships.
   declared.
 - `BuildError::CompactionWithLastUserText`: a request holds a last user text or
   asks for a native compaction, never both.
+- `RenderedPart::Compaction`: a `Compaction` entry of `br-llm-messages` 2.2,
+  stored in an input turn or in an AI turn, is rendered as this part, with the
+  entry as it is, at its place in the turn. It is never dropped. A dialect that
+  takes the compaction back in its native form reads its replay material; any
+  other dialect sends `compaction_text`.
+- `compaction_text`: the text of a `Compaction` entry for a model that cannot
+  take it back in native form: its summary, as it is.
+- The last user text is rendered as the last part of the rendering: added to a
+  final `User` message, or as a new `User` message.
 
 ### Changed
 
@@ -51,6 +60,10 @@ form to decide whether a version ships.
   `Client` adds it.
 - Breaking: `CapabilitiesSpec` has a new field, `compaction`, so a spec written
   with every field named adds it.
+- Breaking: this library uses `br-llm-messages` 2.2. A `Compaction` block in an
+  AI reply is never rendered: the compaction is read from its stored entry.
+  An entry, turn or block kind that this version does not know is still
+  refused with `InvalidMessages`, never dropped.
 - The stored schema is `br-llm-clients-core/3`. A `ClientSettings` may hold the
   key `cache_options`, an object with one key per provider name; settings with
   no section omit it. A `CallReport` may hold the key `provider`, a bare string.

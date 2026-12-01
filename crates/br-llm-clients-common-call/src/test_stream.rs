@@ -146,6 +146,17 @@ fn describe(op: &DeltaOp) -> String {
             format.as_str()
         ),
         DeltaOp::BlockFinalized { block, .. } => format!("final {}", number_of(*block)),
+        DeltaOp::BlockInserted { block, .. } => match block {
+            br_llm_messages::ContentBlock::Compaction(whole) => format!(
+                "insert {} compaction {:?} replay={}",
+                number_of(whole.id()),
+                whole.summary(),
+                whole
+                    .replay()
+                    .map_or("-".to_owned(), |replay| replay.format().as_str().to_owned())
+            ),
+            other => format!("insert {other:?}"),
+        },
         DeltaOp::ResponseMetadataUpdated { update, .. } => describe_update(update),
         DeltaOp::ResponseCompleted { ending, .. } => format!("done {ending:?}"),
         other => format!("{other:?}"),

@@ -7,3 +7,7 @@ edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
 repository = "https://github.com/BotResources/br-llm-clients-rs"
+
+# Development only: removed before release, replaced by the tag br-llm-messages/v2.2.0.
+[patch."https://github.com/BotResources/br-llm-messages-rs"]
+br-llm-messages = { path = "../../../../br-llm-messages-rs-wt-compaction/crates/br-llm-messages" }

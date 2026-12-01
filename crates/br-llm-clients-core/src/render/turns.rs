@@ -7,13 +7,14 @@ use super::notices;
 use super::refusal::invalid;
 use super::response;
 use super::results;
-use super::types::RenderedMessage;
+use super::types::{RenderedMessage, RenderedPart};
 use crate::client_error::ClientError;
-use br_llm_messages::TurnId;
+use br_llm_messages::{PlainText, TurnId};
 
 pub(super) fn messages(
     thread: &ProjectedThread,
     reply_turn: TurnId,
+    last_user_text: Option<&PlainText>,
     calls: &CallTable,
 ) -> Result<Vec<RenderedMessage>, ClientError> {
     let mut merge = Merge::default();
@@ -32,6 +33,11 @@ pub(super) fn messages(
                 )));
             }
         }
+    }
+    if let Some(text) = last_user_text {
+        merge.push(Item::user(vec![RenderedPart::Text(
+            text.as_str().to_owned(),
+        )]))?;
     }
     Ok(merge.finish())
 }

@@ -226,6 +226,7 @@ fn describe_part(part: &RenderedPart) -> String {
             )
         }
         RenderedPart::Block(block) => format!("block {}", block.kind().as_str()),
+        RenderedPart::Compaction(entry) => format!("compaction {}", entry.summary()),
     }
 }
 

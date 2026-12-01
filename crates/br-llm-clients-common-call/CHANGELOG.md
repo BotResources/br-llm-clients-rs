@@ -29,6 +29,16 @@ form to decide whether a version ships.
   provider library), written by `run` in the `CallReport` of every call, reply
   or refusal. A `CallSpec` made with `new` has none.
 
+- `ProviderEvent::Compaction`: a native compaction made by the model, with its
+  summary and, when the provider gives one, its replay material (format and
+  text). It gives one whole `Compaction` block, inserted at once and after the
+  blocks open before it. A blank summary, or a compaction after the stop, is
+  a `MalformedResponse`.
+- A reply that holds a `Compaction` block is not empty: with no other content,
+  a filter ending does not give `ContentBlocked`, and an output exhaustion
+  does not give `ReplyUnusable`. A `Compaction` block is not the answer of a
+  structured output.
+
 ### Changed
 
 - Breaking: the types of `br-llm-clients-core` that this library names are those

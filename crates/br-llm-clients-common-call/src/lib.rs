@@ -70,6 +70,8 @@ mod classify_stream_tests;
 #[cfg(test)]
 mod classify_tests;
 #[cfg(test)]
+mod compaction_event_tests;
+#[cfg(test)]
 mod emitter_tests;
 #[cfg(test)]
 mod error_clean_tests;
