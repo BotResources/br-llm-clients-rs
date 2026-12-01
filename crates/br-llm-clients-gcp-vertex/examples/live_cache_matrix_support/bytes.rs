@@ -40,8 +40,15 @@ pub fn describe(dialect: &dyn Dialect, request: &ClientRequest) -> String {
         .filter(|(name, _)| name.eq_ignore_ascii_case("anthropic-beta"))
         .map(|(_, value)| value.as_str())
         .collect();
+    let first = String::from_utf8_lossy(encoded.body())
+        .trim_start_matches('{')
+        .split(':')
+        .next()
+        .unwrap_or("")
+        .trim_matches('"')
+        .to_owned();
     format!(
-        "prefix {short} ({} bytes) markers [{}] beta [{}]",
+        "first member {first}; prefix {short} ({} bytes) markers [{}] beta [{}]",
         prefix.len(),
         markers.join(" "),
         beta.join(",")

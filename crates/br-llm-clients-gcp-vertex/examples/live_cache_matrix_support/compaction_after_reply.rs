@@ -2,7 +2,7 @@ use br_llm_clients_core::{Client, OutputMode};
 use br_llm_clients_gcp_vertex::{PROVIDER_NAME, VertexClient};
 use br_llm_messages::{Compaction, CompactionProducer, ContentBlock, EntryId, PlainText, Uuid};
 
-use crate::client_call::client_call;
+use crate::client_call::{Sender, client_call};
 use crate::fail;
 use crate::filler::long_context;
 use crate::row::Table;
@@ -33,7 +33,7 @@ pub async fn run(client: &VertexClient, table: &mut Table) -> Result<(), String>
     let step = thread.request(Some(&system), tools.clone(), OutputMode::Plain)?;
     let covered = step.reply_entry();
     let row = |step: &'static str| (GROUP, VARIANT, step);
-    let outcome = client_call(client, &step, table, row("1 step"), "").await;
+    let outcome = client_call(Sender::Client(client), &step, table, row("1 step"), "").await;
     let (_, result) = outcome.into_parts();
     let Ok(response) = result else {
         return Ok(());
@@ -43,7 +43,14 @@ pub async fn run(client: &VertexClient, table: &mut Table) -> Result<(), String>
         .request(Some(&system), tools.clone(), OutputMode::Plain)?
         .with_compaction(PlainText::new(INSTRUCTIONS).map_err(fail)?)
         .map_err(fail)?;
-    let outcome = client_call(client, &compact, table, row("2 compaction"), "").await;
+    let outcome = client_call(
+        Sender::Client(client),
+        &compact,
+        table,
+        row("2 compaction"),
+        "",
+    )
+    .await;
     let Ok(response) = outcome.result() else {
         return Ok(());
     };
@@ -70,7 +77,7 @@ pub async fn run(client: &VertexClient, table: &mut Table) -> Result<(), String>
     thread.compact(entry)?;
     thread.say(FOLLOW_UP)?;
     let after = thread.request(Some(&system), tools.clone(), OutputMode::Plain)?;
-    let outcome = client_call(client, &after, table, row("3 after"), "").await;
+    let outcome = client_call(Sender::Client(client), &after, table, row("3 after"), "").await;
     let (_, result) = outcome.into_parts();
     let Ok(response) = result else {
         return Ok(());
@@ -78,6 +85,13 @@ pub async fn run(client: &VertexClient, table: &mut Table) -> Result<(), String>
     thread.record(response)?;
     thread.say(SECOND_FOLLOW_UP)?;
     let second = thread.request(Some(&system), tools, OutputMode::Plain)?;
-    client_call(client, &second, table, row("4 second after"), "").await;
+    client_call(
+        Sender::Client(client),
+        &second,
+        table,
+        row("4 second after"),
+        "",
+    )
+    .await;
     Ok(())
 }

@@ -10,11 +10,9 @@
 //! cargo run -p br-llm-clients-gcp-vertex --example live_cache_matrix
 //! ```
 //!
-//! Optional: `VERTEX_AI_MODEL` (default `claude-opus-5-5`); `VERTEX_AI_NOTHINK_MODEL`, the model
-//! of the groups with thinking off (default: the model of the matrix; a model that cannot turn
-//! thinking off gives an error row there); `MATRIX_GROUPS`, a comma list of the groups below
-//! (default: all). `VERTEX_AI_LOCATION` picks the endpoint: `global`, or a region such as
-//! `us-east5` for the regional endpoint.
+//! Optional: `VERTEX_AI_MODEL` (default `claude-opus-5-5`); `MATRIX_GROUPS`, a comma list of
+//! the groups below (default: all). `VERTEX_AI_LOCATION` picks the endpoint: `global`, or a
+//! region such as `us-east5` for the regional endpoint.
 //!
 //! Groups:
 //! 1. `summary` — the text summary pair. Call A is the first step of a tool loop; call B is
@@ -37,13 +35,23 @@
 //!    dialect encodes them.
 //! 5. `loop_replay` — the tool loop with no pause, each step sent twice in a row with the same
 //!    bytes: whether the entry of a grown request exists at all.
-//! 6. `loop_nothink` — the tool loop with thinking off: whether the thinking blocks of the
-//!    history are the cause.
-//! 7. `loop_text` — 4 rounds of a user text and an assistant text, no tools, thinking off:
+//! 6. `loop_text` — 4 rounds of a user text and an assistant text, no tools, thinking on:
 //!    whether any assistant growth loses the cache, or only a tool round.
-//! 8. `loop_sysonly` — three requests with the same system and tools and another first user
+//! 7. `loop_sysonly` — three requests with the same system and tools and another first user
 //!    message each (the second at once, the third after 10 s): whether the system + tools entry
-//!    alone is readable.
+//!    alone is readable. The bulk of the prompt is in the system prompt.
+//! 8. `loop_tail`, `loop_prevtail`, `loop_tail_only` — the tool loop with the body reshaped:
+//!    a block marker on the last block (top-level member kept); a block marker on the block that
+//!    ended the request of the step before (top-level member kept); a block marker on the last
+//!    block and no top-level member. With the marker after the system prompt, they use 3, 3 and
+//!    2 of the 4 breakpoints.
+//! 9. `loop_ordered`, `text_ordered`, `sysonly_ordered` — groups 4, 6 and 7 with the members of
+//!    the body written in the order of the prompt (`tools`, `system`, the others, `messages`
+//!    last) instead of the sorted order of `serde_json` (`messages` before `system` and `tools`).
+//!    The cache markers are those of the dialect. They tell whether the host routes a request by
+//!    the first bytes of its body.
+//!
+//! The note of a loop row gives the first member of the body as sent.
 
 use std::fmt::Display;
 use std::process::ExitCode;
@@ -51,6 +59,8 @@ use std::time::Duration;
 
 use br_llm_clients_common_http::HttpConfig;
 use br_llm_clients_gcp_vertex::HttpClient;
+use client_call::Sender;
+use form::{Form, Marks, Order};
 use tool_loop::LoopRun;
 
 #[path = "live_cache_matrix_support/bytes.rs"]
@@ -87,6 +97,42 @@ mod tool_loop;
 mod weather;
 
 const LOOP_PAUSE: Duration = Duration::from_secs(10);
+
+// The tool loop sent with a reshaped body, one group each (see the head of the file).
+const FORM_LOOPS: [(&str, Form); 4] = [
+    (
+        "loop_tail",
+        Form {
+            marks: Marks::Tail,
+            closing: form::Closing::Merged,
+            order: Order::Sorted,
+        },
+    ),
+    (
+        "loop_prevtail",
+        Form {
+            marks: Marks::PrevTail,
+            closing: form::Closing::Merged,
+            order: Order::Sorted,
+        },
+    ),
+    (
+        "loop_tail_only",
+        Form {
+            marks: Marks::Explicit,
+            closing: form::Closing::Merged,
+            order: Order::Sorted,
+        },
+    ),
+    (
+        "loop_ordered",
+        Form {
+            marks: Marks::Both,
+            closing: form::Closing::Merged,
+            order: Order::PromptFirst,
+        },
+    ),
+];
 
 pub(crate) fn fail(error: impl Display) -> String {
     error.to_string()
@@ -149,7 +195,7 @@ async fn run(setup: setup::Setup) -> Result<(), String> {
                 pause,
                 repeat: false,
             };
-            tool_loop::run(&client, &dialect, how, &mut table).await?;
+            tool_loop::run(Sender::Client(&client), &dialect, how, &mut table).await?;
         }
     }
     if setup.runs("loop_replay") {
@@ -158,27 +204,41 @@ async fn run(setup: setup::Setup) -> Result<(), String> {
             pause: Duration::ZERO,
             repeat: true,
         };
-        tool_loop::run(&setup.client(&http)?, &setup.dialect()?, how, &mut table).await?;
-    }
-    if setup.runs("loop_nothink") {
-        let how = LoopRun {
-            group: "loop_nothink",
-            pause: Duration::ZERO,
-            repeat: false,
-        };
-        let client = setup.nothink_client(&http)?;
-        tool_loop::run(&client, &setup.nothink_dialect()?, how, &mut table).await?;
+        let client = setup.client(&http)?;
+        tool_loop::run(Sender::Client(&client), &setup.dialect()?, how, &mut table).await?;
     }
     if setup.runs("loop_text") {
-        text_loop::run(
-            &setup.nothink_client(&http)?,
-            &setup.nothink_dialect()?,
-            &mut table,
-        )
-        .await?;
+        let client = setup.client(&http)?;
+        let sender = Sender::Client(&client);
+        text_loop::run(sender, "loop_text", &setup.dialect()?, &mut table).await?;
     }
     if setup.runs("loop_sysonly") {
-        system_only::run(&setup.client(&http)?, &setup.dialect()?, &mut table).await?;
+        let client = setup.client(&http)?;
+        let sender = Sender::Client(&client);
+        system_only::run(sender, "loop_sysonly", &setup.dialect()?, &mut table).await?;
+    }
+    for (group, form) in FORM_LOOPS {
+        if setup.runs(group) {
+            let spec = setup.form_spec(form, &http)?;
+            let how = LoopRun {
+                group,
+                pause: Duration::ZERO,
+                repeat: false,
+            };
+            let dialect = setup.form_dialect(form)?;
+            tool_loop::run(Sender::Spec(&spec), &dialect, how, &mut table).await?;
+        }
+    }
+    let prompt_first = Form::new(Marks::Both, Order::PromptFirst);
+    if setup.runs("text_ordered") {
+        let spec = setup.form_spec(prompt_first, &http)?;
+        let dialect = setup.form_dialect(prompt_first)?;
+        text_loop::run(Sender::Spec(&spec), "text_ordered", &dialect, &mut table).await?;
+    }
+    if setup.runs("sysonly_ordered") {
+        let spec = setup.form_spec(prompt_first, &http)?;
+        let dialect = setup.form_dialect(prompt_first)?;
+        system_only::run(Sender::Spec(&spec), "sysonly_ordered", &dialect, &mut table).await?;
     }
     table.print();
     Ok(())

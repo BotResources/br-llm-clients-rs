@@ -2,17 +2,15 @@ use std::time::Duration;
 
 use br_llm_clients_common_call::Dialect;
 use br_llm_clients_core::OutputMode;
-use br_llm_clients_gcp_vertex::VertexClient;
 use br_llm_messages::Uuid;
 
 use crate::bytes::describe;
-use crate::client_call::client_call;
+use crate::client_call::{Sender, client_call};
 use crate::filler::long_context;
 use crate::row::Table;
 use crate::thread::Thread;
 use crate::weather::weather_tool;
 
-const GROUP: &str = "loop_sysonly";
 const VARIANT: &str = "same system+tools, other user";
 const PAUSE: Duration = Duration::from_secs(10);
 const QUESTIONS: [&str; 3] = [
@@ -25,7 +23,8 @@ const QUESTIONS: [&str; 3] = [
 // second at once after the first, the third after a pause. Only the system + tools entry (the
 // marker on the system prompt) can be read, so this tells whether that entry alone is readable.
 pub async fn run(
-    client: &VertexClient,
+    sender: Sender<'_>,
+    group: &str,
     dialect: &dyn Dialect,
     table: &mut Table,
 ) -> Result<(), String> {
@@ -48,7 +47,7 @@ pub async fn run(
             _ => format!("3 other user, after {}s", PAUSE.as_secs()),
         };
         let note = describe(dialect, &request);
-        client_call(client, &request, table, (GROUP, VARIANT, &label), &note).await;
+        client_call(sender, &request, table, (group, VARIANT, &label), &note).await;
     }
     Ok(())
 }

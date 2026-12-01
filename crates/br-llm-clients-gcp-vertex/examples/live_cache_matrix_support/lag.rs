@@ -4,7 +4,7 @@ use br_llm_clients_core::OutputMode;
 use br_llm_clients_gcp_vertex::VertexClient;
 use br_llm_messages::Uuid;
 
-use crate::client_call::client_call;
+use crate::client_call::{Sender, client_call};
 use crate::filler::long_context;
 use crate::row::Table;
 use crate::thread::Thread;
@@ -28,10 +28,17 @@ pub async fn run(client: &VertexClient, table: &mut Table) -> Result<(), String>
         thread.say(QUESTION)?;
         let request = thread.request(Some(&system), vec![weather_tool()?], OutputMode::Plain)?;
         let variant = format!("same request, pause {pause}s");
-        client_call(client, &request, table, (GROUP, &variant, "1 first"), "").await;
+        client_call(
+            Sender::Client(client),
+            &request,
+            table,
+            (GROUP, &variant, "1 first"),
+            "",
+        )
+        .await;
         std::thread::sleep(Duration::from_secs(pause));
         client_call(
-            client,
+            Sender::Client(client),
             &request,
             table,
             (GROUP, &variant, "2 same again"),

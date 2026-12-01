@@ -7,7 +7,7 @@ use br_llm_messages::{PlainText, Uuid};
 
 use crate::fail;
 use crate::filler::long_context;
-use crate::form::{Closing, Form, Marks};
+use crate::form::{Closing, Form, Marks, Order};
 use crate::quiet::Quiet;
 use crate::row::Table;
 use crate::setup::Setup;
@@ -35,6 +35,8 @@ impl Pair {
             Marks::Automatic => "auto",
             Marks::Explicit => "explicit",
             Marks::Both => "both",
+            Marks::Tail => "tail",
+            Marks::PrevTail => "prevtail",
         };
         let closing = match self.form.closing {
             Closing::Merged => "merged",
@@ -57,7 +59,11 @@ fn pairs() -> Vec<Pair> {
         for closing in [Closing::Merged, Closing::Separate] {
             for delay in [SHORT, LONG] {
                 pairs.push(Pair {
-                    form: Form { marks, closing },
+                    form: Form {
+                        marks,
+                        closing,
+                        order: Order::Sorted,
+                    },
                     delay,
                     ban: true,
                     control: false,
@@ -71,6 +77,7 @@ fn pairs() -> Vec<Pair> {
                 form: Form {
                     marks: Marks::Both,
                     closing,
+                    order: Order::Sorted,
                 },
                 delay,
                 ban: false,
@@ -82,6 +89,7 @@ fn pairs() -> Vec<Pair> {
         form: Form {
             marks: Marks::Both,
             closing: Closing::Merged,
+            order: Order::Sorted,
         },
         delay: SHORT,
         ban: false,

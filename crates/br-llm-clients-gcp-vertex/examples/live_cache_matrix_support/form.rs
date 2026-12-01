@@ -17,6 +17,22 @@ pub enum Marks {
     Explicit,
     /// What the dialect encodes (top-level member and block markers).
     Both,
+    /// What the dialect encodes, plus a marker on the last block of the last message.
+    Tail,
+    /// What the dialect encodes, plus a marker on the block that ended the request of the step
+    /// before: the last block of the user message just before the last assistant message.
+    PrevTail,
+}
+
+/// The order of the members of the body, as bytes.
+#[derive(Debug, Clone, Copy)]
+pub enum Order {
+    /// The order of `serde_json` (members sorted by name: `messages` comes before `system`
+    /// and `tools`), as the dialect sends it.
+    Sorted,
+    /// `tools`, then `system`, then the other members, and `messages` last: the order in which
+    /// the API renders the prompt.
+    PromptFirst,
 }
 
 /// Where a closing user text goes when the message before it is a user message.
@@ -32,6 +48,17 @@ pub enum Closing {
 pub struct Form {
     pub marks: Marks,
     pub closing: Closing,
+    pub order: Order,
+}
+
+impl Form {
+    pub fn new(marks: Marks, order: Order) -> Self {
+        Self {
+            marks,
+            closing: Closing::Merged,
+            order,
+        }
+    }
 }
 
 /// The dialect of the crate, with its encoded body reshaped to a form.
@@ -56,7 +83,7 @@ impl Dialect for FormDialect {
         let mut body: Value =
             serde_json::from_slice(encoded.body()).map_err(|_| ClientError::Transport)?;
         reshape(&mut body, self.form);
-        let bytes = serde_json::to_vec(&body).map_err(|_| ClientError::Transport)?;
+        let bytes = serialize(&body, self.form.order).ok_or(ClientError::Transport)?;
         Ok(encoded
             .headers()
             .iter()
@@ -100,6 +127,66 @@ fn reshape(body: &mut Value, form: Form) {
             mark_last_block(body, marker);
         }
         (Marks::Explicit, None) => {}
+        (Marks::Tail, Some(marker)) => mark_last_block(body, marker),
+        (Marks::PrevTail, Some(marker)) => mark_previous_tail(body, marker),
+        (Marks::Tail | Marks::PrevTail, None) => {}
+    }
+}
+
+const PROMPT_ORDER: [&str; 2] = ["tools", "system"];
+
+fn serialize(body: &Value, order: Order) -> Option<Vec<u8>> {
+    let members = body.as_object()?;
+    let names: Vec<&String> = match order {
+        Order::Sorted => return serde_json::to_vec(body).ok(),
+        Order::PromptFirst => {
+            let first = PROMPT_ORDER
+                .iter()
+                .filter_map(|name| members.get_key_value(*name).map(|(key, _)| key));
+            let middle = members
+                .keys()
+                .filter(|name| !PROMPT_ORDER.contains(&name.as_str()) && *name != "messages");
+            let last = members.get_key_value("messages").map(|(key, _)| key);
+            first.chain(middle).chain(last).collect()
+        }
+    };
+    let mut text = String::from("{");
+    for (index, name) in names.iter().enumerate() {
+        if index > 0 {
+            text.push(',');
+        }
+        text.push_str(&serde_json::to_string(name).ok()?);
+        text.push(':');
+        text.push_str(&serde_json::to_string(members.get(name.as_str())?).ok()?);
+    }
+    text.push('}');
+    Some(text.into_bytes())
+}
+
+fn mark_previous_tail(body: &mut Value, marker: Value) {
+    let Some(messages) = body.get_mut("messages").and_then(Value::as_array_mut) else {
+        return;
+    };
+    let Some(assistant) = messages.iter().rposition(|m| role(m) == Some("assistant")) else {
+        return;
+    };
+    let Some(previous) = assistant
+        .checked_sub(1)
+        .and_then(|index| messages.get_mut(index))
+    else {
+        return;
+    };
+    if role(previous) != Some("user") {
+        return;
+    }
+    let block = content(previous).and_then(|blocks| {
+        blocks.iter_mut().rev().find(|block| {
+            let kind = block.get("type").and_then(Value::as_str).unwrap_or("");
+            !UNMARKABLE.contains(&kind)
+        })
+    });
+    if let Some(members) = block.and_then(Value::as_object_mut) {
+        members.insert(MARKER.to_owned(), marker);
     }
 }
 
@@ -185,5 +272,70 @@ fn mark_last_block(body: &mut Value, marker: Value) {
         });
     if let Some(members) = block.and_then(Value::as_object_mut) {
         members.insert(MARKER.to_owned(), marker);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{Form, Marks, Order, reshape, serialize};
+
+    fn loop_body() -> serde_json::Value {
+        json!({
+            "cache_control": {"type": "ephemeral"},
+            "messages": [
+                {"role": "user", "content": [{"type": "text", "text": "task"}]},
+                {"role": "assistant", "content": [
+                    {"type": "thinking", "thinking": "t", "signature": "s"},
+                    {"type": "tool_use", "id": "a", "name": "w", "input": {}}
+                ]},
+                {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "a"}]}
+            ],
+            "system": [{"type": "text", "text": "rules", "cache_control": {"type": "ephemeral"}}],
+            "tools": [{"name": "w"}]
+        })
+    }
+
+    #[test]
+    fn given_the_prompt_order_when_serialized_then_tools_and_system_come_first_and_messages_last() {
+        let text = String::from_utf8(serialize(&loop_body(), Order::PromptFirst).expect("bytes"))
+            .expect("text");
+        assert!(text.starts_with("{\"tools\":[{\"name\":\"w\"}],\"system\":["));
+        assert!(text.contains("],\"cache_control\":{\"type\":\"ephemeral\"},\"messages\":["));
+        let back: serde_json::Value = serde_json::from_str(&text).expect("JSON");
+        assert_eq!(back, loop_body());
+    }
+
+    #[test]
+    fn given_the_previous_tail_form_when_reshaped_then_the_last_block_before_the_assistant_round_is_marked()
+     {
+        let mut body = loop_body();
+        reshape(&mut body, Form::new(Marks::PrevTail, Order::Sorted));
+        assert_eq!(
+            body["messages"][0]["content"][0]["cache_control"],
+            json!({"type": "ephemeral"})
+        );
+        assert!(
+            body["messages"][2]["content"][0]
+                .get("cache_control")
+                .is_none()
+        );
+        assert!(body.get("cache_control").is_some());
+    }
+
+    #[test]
+    fn given_the_tail_forms_when_reshaped_then_the_last_block_is_marked_and_the_top_level_member_kept_or_not()
+     {
+        for (marks, top) in [(Marks::Tail, true), (Marks::Explicit, false)] {
+            let mut body = loop_body();
+            reshape(&mut body, Form::new(marks, Order::Sorted));
+            assert_eq!(
+                body["messages"][2]["content"][0]["cache_control"],
+                json!({"type": "ephemeral"})
+            );
+            assert_eq!(body.get("cache_control").is_some(), top);
+            assert!(body["system"][0].get("cache_control").is_some());
+        }
     }
 }

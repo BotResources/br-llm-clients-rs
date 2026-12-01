@@ -21,7 +21,6 @@ const LOCATION: &str = "VERTEX_AI_LOCATION";
 const MODEL: &str = "VERTEX_AI_MODEL";
 const CREDENTIALS_FILE: &str = "VERTEX_AI_CREDENTIALS_FILE";
 const GROUPS: &str = "MATRIX_GROUPS";
-const NOTHINK_MODEL: &str = "VERTEX_AI_NOTHINK_MODEL";
 const DEFAULT_MODEL: &str = "claude-opus-5-5";
 const ALWAYS_THINKING: [&str; 3] = ["claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5"];
 const MAX_OUTPUT_TOKENS: u32 = 2048;
@@ -35,7 +34,6 @@ pub struct Setup {
     key: ServiceAccountKey,
     google_key: Arc<GoogleKey>,
     groups: Option<Vec<String>>,
-    nothink_model: Option<String>,
 }
 
 impl Setup {
@@ -58,19 +56,6 @@ impl Setup {
         self.client_with(http, self.settings()?)
     }
 
-    /// The client of the group with no thinking: thinking `Off`, on the model that
-    /// `VERTEX_AI_NOTHINK_MODEL` names, or on the model of the matrix.
-    pub fn nothink_client(&self, http: &HttpClient) -> Result<VertexClient, String> {
-        self.client_with(http, self.nothink_settings()?)
-    }
-
-    pub fn nothink_dialect(&self) -> Result<AnthropicMessages, String> {
-        Ok(AnthropicMessages::with_options(
-            &self.nothink_settings()?,
-            self.options(),
-        ))
-    }
-
     fn client_with(
         &self,
         http: &HttpClient,
@@ -86,14 +71,18 @@ impl Setup {
     }
 
     /// A call spec that sends what the dialect encodes, reshaped by `form`.
+    /// The dialect of the client, with its body reshaped to `form`.
+    pub fn form_dialect(&self, form: Form) -> Result<FormDialect, String> {
+        Ok(FormDialect::new(Arc::new(self.dialect()?), form))
+    }
+
     pub fn form_spec(&self, form: Form, http: &HttpClient) -> Result<CallSpec, String> {
-        let inner = Arc::new(self.dialect()?);
         let source = GoogleTokenSource::new(Arc::clone(&self.google_key), http.clone())?;
         let cache = TokenCache::new(Arc::new(source));
         let secrets = cache.secrets();
         let authorizer = TokenAuthorizer::bearer(cache);
         Ok(CallSpec::new(
-            Arc::new(FormDialect::new(inner, form)),
+            Arc::new(self.form_dialect(form)?),
             self.endpoint()?,
             Arc::new(authorizer),
             http.clone(),
@@ -125,11 +114,6 @@ impl Setup {
             ReasoningLevel::Off
         };
         settings_of(&self.model, reasoning)
-    }
-
-    fn nothink_settings(&self) -> Result<ClientSettings, String> {
-        let model = self.nothink_model.as_deref().unwrap_or(&self.model);
-        settings_of(model, ReasoningLevel::Off)
     }
 
     fn endpoint(&self) -> Result<Endpoint, String> {
@@ -170,7 +154,6 @@ pub fn setup() -> Result<Setup, String> {
         key,
         google_key,
         groups,
-        nothink_model: optional(NOTHINK_MODEL),
     })
 }
 

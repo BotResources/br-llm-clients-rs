@@ -2,11 +2,10 @@ use std::time::Duration;
 
 use br_llm_clients_common_call::Dialect;
 use br_llm_clients_core::OutputMode;
-use br_llm_clients_gcp_vertex::VertexClient;
 use br_llm_messages::Uuid;
 
 use crate::bytes::describe;
-use crate::client_call::client_call;
+use crate::client_call::{Sender, client_call};
 use crate::filler::long_context;
 use crate::row::Table;
 use crate::thread::Thread;
@@ -30,7 +29,7 @@ for one city per reply, never two calls in one reply, then answer in one sentenc
 // the note of each row describes the bytes before the messages, the markers and the beta
 // header list, as the dialect encodes them.
 pub async fn run(
-    client: &VertexClient,
+    sender: Sender<'_>,
     dialect: &dyn Dialect,
     how: LoopRun<'_>,
     table: &mut Table,
@@ -52,7 +51,7 @@ pub async fn run(
         let label = format!("step {step}");
         let note = describe(dialect, &request);
         let mut outcome = client_call(
-            client,
+            sender,
             &request,
             table,
             (how.group, &variant, &label),
@@ -61,7 +60,7 @@ pub async fn run(
         .await;
         if how.repeat {
             let again = format!("{label} again");
-            outcome = client_call(client, &request, table, (how.group, &variant, &again), "").await;
+            outcome = client_call(sender, &request, table, (how.group, &variant, &again), "").await;
         }
         let (_, result) = outcome.into_parts();
         let Ok(response) = result else {
