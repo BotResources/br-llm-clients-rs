@@ -209,7 +209,7 @@ dependencies = [
 name = "br-llm-clients-anthropic"
 version = "0.3.0"
 dependencies = [
- "br-llm-clients-api-anthropic-messages",
+ "br-llm-clients-api-anthropic-messages 0.4.0",
  "br-llm-clients-common-call 0.3.0",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
  "br-llm-clients-core 0.5.0",
@@ -222,10 +222,21 @@ dependencies = [
 [[package]]
 name = "br-llm-clients-api-anthropic-messages"
 version = "0.4.0"
+source = "git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-api-anthropic-messages%2Fv0.4.0#04ed5c5b569552cec7ba1e720999c28d0f0290f3"
 dependencies = [
  "br-llm-clients-common-call 0.3.0",
- "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
  "br-llm-clients-core 0.5.0",
+ "br-llm-messages",
+ "serde_json",
+]
+
+[[package]]
+name = "br-llm-clients-api-anthropic-messages"
+version = "0.5.0"
+dependencies = [
+ "br-llm-clients-common-call 0.4.0",
+ "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
+ "br-llm-clients-core 0.6.0",
  "br-llm-messages",
  "serde_json",
  "tokio",
@@ -262,7 +273,7 @@ version = "0.4.0"
 dependencies = [
  "aws-credential-types",
  "aws-sigv4",
- "br-llm-clients-api-anthropic-messages",
+ "br-llm-clients-api-anthropic-messages 0.4.0",
  "br-llm-clients-common-call 0.3.0",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
  "br-llm-clients-core 0.5.0",
@@ -410,7 +421,7 @@ name = "br-llm-clients-gcp-vertex"
 version = "0.3.0"
 dependencies = [
  "base64",
- "br-llm-clients-api-anthropic-messages",
+ "br-llm-clients-api-anthropic-messages 0.4.0",
  "br-llm-clients-common-auth 0.1.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-auth%2Fv0.1.0)",
  "br-llm-clients-common-call 0.3.0",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
@@ -427,7 +438,7 @@ dependencies = [
 name = "br-llm-clients-litellm"
 version = "0.4.0"
 dependencies = [
- "br-llm-clients-api-anthropic-messages",
+ "br-llm-clients-api-anthropic-messages 0.5.0",
  "br-llm-clients-api-openai-chat-completions",
  "br-llm-clients-api-openai-responses",
  "br-llm-clients-common-call 0.4.0",

@@ -11,6 +11,7 @@
 
 mod api_family;
 mod build_error;
+mod cache_section;
 mod call_options;
 mod call_outcome;
 mod check_key;
@@ -27,6 +28,10 @@ mod secrets;
 mod session_id;
 
 #[cfg(test)]
+mod cache_tests;
+#[cfg(test)]
+mod compaction_tests;
+#[cfg(test)]
 mod endpoint_tests;
 #[cfg(test)]
 mod session_id_tests;
@@ -36,20 +41,24 @@ mod session_tests;
 mod test_server;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+mod test_wire;
 
 pub const PROVIDER_NAME: &str = "litellm";
 
 pub use api_family::ApiFamily;
 pub use br_llm_clients_api_anthropic_messages::{
-    MessagesOptions, ModelPlacement, OptionsError as MessagesOptionsError, VersionPlacement,
+    MessagesOptions, ModelPlacement, OptionsError as MessagesOptionsError,
+    ToolBanParameter as MessagesToolBanParameter, VersionPlacement,
 };
 pub use br_llm_clients_api_openai_chat_completions::{
     ChatCompletionsOptions, MaxTokensField, OptionsError as ChatCompletionsOptionsError,
-    ReasoningEffort, ReasoningRule, ReasoningTable, ToolOnlyContent,
+    ReasoningEffort, ReasoningRule, ReasoningTable,
+    ToolBanParameter as ChatCompletionsToolBanParameter, ToolOnlyContent,
 };
 pub use br_llm_clients_api_openai_responses::{
     Options, OptionsError as ResponsesOptionsError, PromptCacheMode, ReasoningParameter,
-    ReasoningSummary, ServiceTier,
+    ReasoningSummary, ServiceTier, ToolBanParameter as ResponsesToolBanParameter,
 };
 pub use br_llm_clients_common_http::{Endpoint, HttpClient, Secret};
 pub use br_llm_clients_core::{

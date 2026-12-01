@@ -9,6 +9,7 @@ use br_llm_clients_core::ClientSettings;
 
 use crate::api_family::ApiFamily;
 use crate::build_error::LiteLlmBuildError;
+use crate::cache_section::CacheSection;
 
 pub(crate) fn route_endpoint(
     base: &Endpoint,
@@ -28,6 +29,7 @@ pub(crate) fn route_endpoint(
 pub(crate) fn route_dialect(
     settings: &ClientSettings,
     family: &ApiFamily,
+    cache: &CacheSection,
 ) -> Result<Arc<dyn Dialect>, LiteLlmBuildError> {
     match family {
         ApiFamily::ChatCompletions(options) => {
@@ -38,11 +40,19 @@ pub(crate) fn route_dialect(
                 })
         }
         ApiFamily::Responses(options) => {
-            Ok(Arc::new(OpenAiResponses::new(settings, options.clone())))
+            let mut options = options.clone();
+            if let Some(responses) = &cache.responses {
+                options.prompt_cache_key = responses.key().map(str::to_owned);
+                options.cache_mode = responses.mode();
+            }
+            Ok(Arc::new(OpenAiResponses::new(settings, options)))
         }
-        ApiFamily::Messages(options) => Ok(Arc::new(AnthropicMessages::with_options(
-            settings,
-            options.clone(),
-        ))),
+        ApiFamily::Messages(options) => {
+            let options = match &cache.messages {
+                Some(messages) => options.clone().with_cache_ttl(messages.ttl()),
+                None => options.clone(),
+            };
+            Ok(Arc::new(AnthropicMessages::with_options(settings, options)))
+        }
     }
 }
