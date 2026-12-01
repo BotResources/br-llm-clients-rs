@@ -38,6 +38,10 @@ section in the settings sends the same body and headers as on the line 0.3.
   text.
 - The ban on tool calls of `ClientRequest` is sent as `tool_choice: {"type": "none"}`
   (`ToolBanParameter::Sent`, the default of the dialect).
+- Example `live_cache_matrix` (live, billed, credentials from the environment only): prints the
+  input, cache write and cache read tokens and the request id of each call for the text summary
+  pair in several cache forms, a native compaction of a history that ends with an assistant reply
+  and the calls after it, and a tool loop of 3 steps. How to run it is in the head of the file.
 - `VertexClient` implements `Client::capabilities`: it gives the declaration of its model.
 - The `CallSpec` carries `PROVIDER_NAME` (`with_provider`), so every call report names this
   provider, on success and on failure.
