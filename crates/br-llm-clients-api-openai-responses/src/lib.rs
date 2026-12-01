@@ -9,6 +9,7 @@
     )
 )]
 
+mod cache_options;
 mod decode;
 mod dialect;
 mod encode;
@@ -30,12 +31,15 @@ mod tools;
 
 pub const DIALECT_NAME: &str = "openai-responses";
 
+pub use cache_options::ResponsesCacheOptions;
 pub use dialect::OpenAiResponses;
-pub use option_values::{PromptCacheMode, ServiceTier};
+pub use option_values::{PromptCacheMode, ServiceTier, ToolBanParameter};
 pub use options::{Options, ReasoningParameter, ReasoningSummary};
 pub use options_error::OptionsError;
 pub use serde_json::{Map, Value};
 
+#[cfg(test)]
+mod cache_options_tests;
 #[cfg(test)]
 mod decode_call_held_tests;
 #[cfg(test)]
@@ -73,6 +77,8 @@ mod encode_assistant_tests;
 #[cfg(test)]
 mod encode_body_tests;
 #[cfg(test)]
+mod encode_compaction_tests;
+#[cfg(test)]
 mod encode_golden_tests;
 #[cfg(test)]
 mod encode_options_tests;
@@ -84,6 +90,8 @@ mod encode_refusal_tests;
 mod encode_structured_tests;
 #[cfg(test)]
 mod encode_thinking_tests;
+#[cfg(test)]
+mod encode_tool_ban_tests;
 #[cfg(test)]
 mod encode_tools_tests;
 #[cfg(test)]

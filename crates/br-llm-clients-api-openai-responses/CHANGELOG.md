@@ -9,6 +9,22 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.0
+
+Opens the line 0.4. For a history with no Compaction entry and a request that forbids nothing, the body, the headers, the decoder and the error tables are those of 0.3.
+
+### Changed
+
+- The core is `br-llm-clients-core` 0.6, `br-llm-messages` is 2.2 and the `Dialect` is the one of `br-llm-clients-common-call` 0.4.
+- `OptionsError` gains the case `InvalidCacheOption`.
+
+### Added
+
+- A `Compaction` part is sent in its text form: an `input_text` part of the `User` message, with the text of `compaction_text`. No item of type `compaction`, no replay material and no producer is sent.
+- A request for a native compaction is refused with `CompactionNotSupported`, and nothing is sent.
+- The ban on tool calls: `tool_choice` with `none` for a request that forbids tool calls and declares a tool. The option `tool_ban_parameter` (`ToolBanParameter`: `Sent`, the default, or `Omitted`) switches it off. A `tool_choice` in `extra_body` is sent as written and the dialect writes none.
+- `ResponsesCacheOptions` (`key`, `mode`, `new`, `from_json`, `Default`): the `responses` section of the cache options of a provider library. `Debug` never shows the key.
+
 ## 0.3.0
 
 Opens the line 0.3 (Libraries registry: minor 0.3 of `br-llm-clients-api-openai-responses`).

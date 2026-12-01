@@ -1,4 +1,4 @@
-use br_llm_clients_core::{ClientError, RenderedPart, RenderedResultPart};
+use br_llm_clients_core::{ClientError, RenderedPart, RenderedResultPart, compaction_text};
 use br_llm_messages::{ImageBlock, ImageSource};
 use serde_json::{Value, json};
 
@@ -92,6 +92,9 @@ pub(crate) fn user_items(parts: &[&RenderedPart]) -> Result<Vec<Value>, ClientEr
     for part in parts {
         match part {
             RenderedPart::Text(text) => run.push(text_part(text)),
+            RenderedPart::Compaction(compaction) => {
+                run.push(text_part(compaction_text(compaction)))
+            }
             RenderedPart::Image(image) => run.push(image_part(image)?),
             RenderedPart::ToolResult {
                 wire_id,
