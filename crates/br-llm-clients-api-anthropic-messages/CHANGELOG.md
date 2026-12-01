@@ -51,6 +51,15 @@ tables and the Helm chart are as in 0.4.0.
   `CompactionNotSupported`, and a `compaction` block in a reply is a `PayloadError`, as in 0.4.0.
 - The extra body refuses one more member, `compaction`.
 - The `Debug` of the options shows the platform of the native compaction and the `ToolBanParameter`.
+- With the cache required, when the last message is a user message that ends with a text block,
+  the nearest block before that text that takes `cache_control` (text that is not empty, image,
+  document, tool use, tool result) gets an explicit breakpoint with the same lifetime as the
+  top-level one. That is where the automatic breakpoint of the previous request sat when the
+  request is the previous one plus a closing user text (a summary request), so the shared prefix
+  is read at a breakpoint and not only through the lookback of the automatic one. A request uses
+  at most two of the four breakpoints. Thinking, redacted thinking and compaction blocks are
+  passed over. A request that ends with tool results, or that holds one user text only, is sent as
+  before.
 
 ### Not verified
 
@@ -58,6 +67,9 @@ tables and the Helm chart are as in 0.4.0.
   2026-11-27), the place of the two refusal codes in the body of a 400 on a streamed request,
   and a request with the native block at the head of an assistant message that has other
   blocks. Each needs a recorded real call.
+- The explicit breakpoint before a closing user text: on Vertex (`claude-opus-5-5`) a summary
+  request without it read the cache of the step before in 1 call of 6. Whether it now reads every
+  time is not yet measured live.
 
 ## 0.4.0
 

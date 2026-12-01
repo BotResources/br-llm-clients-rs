@@ -5,6 +5,7 @@ use serde_json::{Map, Value, json};
 use crate::encode_messages::encode_messages;
 pub(crate) use crate::encode_settings::EncodeSettings;
 use crate::encode_settings::{cache_control, thinking};
+use crate::encode_shared_breakpoint::mark_before_last_user_text;
 use crate::encode_tools::{structured_format, tool_values};
 use crate::options::VersionPlacement;
 use crate::tool_ban::ToolBanParameter;
@@ -43,7 +44,10 @@ pub(crate) fn encode(
     if matches!(request.output(), OutputMode::Structured(_)) && !request.tools().is_empty() {
         return Err(ClientError::StructuredOutputWithToolsNotSupported);
     }
-    let messages = encode_messages(history, native_platform)?;
+    let mut messages = encode_messages(history, native_platform)?;
+    if let Some(cache) = &cache {
+        mark_before_last_user_text(&mut messages.values, cache);
+    }
     let tools = tool_values(request.tools())?;
     let format = structured_format(request.output())?;
 

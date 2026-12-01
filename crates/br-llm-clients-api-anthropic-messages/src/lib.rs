@@ -27,6 +27,7 @@ mod encode_messages;
 mod encode_native_block;
 mod encode_schema;
 mod encode_settings;
+mod encode_shared_breakpoint;
 mod encode_tools;
 mod errors;
 mod native_refusal;
@@ -87,6 +88,8 @@ mod encode_messages_tests;
 mod encode_reasoning_tests;
 #[cfg(test)]
 mod encode_refusal_tests;
+#[cfg(test)]
+mod encode_shared_breakpoint_tests;
 #[cfg(test)]
 mod encode_structured_tests;
 #[cfg(test)]
