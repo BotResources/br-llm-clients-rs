@@ -1,5 +1,5 @@
-use br_llm_clients_core::{ClientError, ReasoningLevel};
-use br_llm_messages::PlainText;
+use br_llm_clients_core::{ClientError, ReasoningLevel, compaction_text};
+use br_llm_messages::{AgentId, Compaction, EntryId, PlainText, Uuid};
 use serde_json::json;
 
 use crate::test_support::{
@@ -8,6 +8,13 @@ use crate::test_support::{
 use crate::test_thread::compaction_turns;
 use crate::{ChatCompletionsOptions, ReasoningTable};
 
+fn framed(summary: &str) -> String {
+    let agent = AgentId::from_uuid(Uuid::now_v7()).expect("agent");
+    let compaction =
+        Compaction::new(EntryId::mint(), agent, summary, EntryId::mint()).expect("compaction");
+    compaction_text(&compaction)
+}
+
 #[test]
 fn given_a_compaction_entry_with_replay_and_producer_when_encoded_then_the_summary_is_user_text_merged_with_the_next_entry()
  {
@@ -15,7 +22,7 @@ fn given_a_compaction_entry_with_replay_and_producer_when_encoded_then_the_summa
     assert_eq!(
         messages_of(&dialect(), &request),
         [json!({"role": "user", "content": [
-            {"type": "text", "text": "THE SUMMARY"},
+            {"type": "text", "text": framed("THE SUMMARY")},
             {"type": "text", "text": "new question"}
         ]})]
     );

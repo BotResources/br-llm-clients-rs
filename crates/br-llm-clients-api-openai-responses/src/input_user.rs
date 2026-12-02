@@ -93,7 +93,7 @@ pub(crate) fn user_items(parts: &[&RenderedPart]) -> Result<Vec<Value>, ClientEr
         match part {
             RenderedPart::Text(text) => run.push(text_part(text)),
             RenderedPart::Compaction(compaction) => {
-                run.push(text_part(compaction_text(compaction)))
+                run.push(text_part(&compaction_text(compaction)))
             }
             RenderedPart::Image(image) => run.push(image_part(image)?),
             RenderedPart::ToolResult {

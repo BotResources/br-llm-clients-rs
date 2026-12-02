@@ -191,3 +191,11 @@ pub(crate) fn native_request() -> ClientRequest {
 pub(crate) fn model(name: &str) -> ModelName {
     ModelName::new(name).expect("model")
 }
+
+/// The text that core gives for a Compaction entry whose summary is `summary`.
+pub(crate) fn framed(summary: &str) -> String {
+    let agent = AgentId::from_uuid(uuid_of(0x3000)).expect("agent");
+    let compaction =
+        Compaction::new(entry_id(0x22), agent, summary, entry_id(0x21)).expect("compaction");
+    br_llm_clients_core::compaction_text(&compaction)
+}

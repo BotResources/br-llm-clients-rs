@@ -3,7 +3,7 @@ use serde_json::json;
 
 use crate::test_support::{build, settings};
 use crate::test_wire::{
-    Capture, IgnoreSink, hello, lookup_tool, native_request, with_compaction_entry,
+    Capture, IgnoreSink, framed, hello, lookup_tool, native_request, with_compaction_entry,
 };
 use crate::{Capabilities, PROVIDER_NAME};
 
@@ -51,7 +51,7 @@ async fn given_a_compaction_entry_when_called_then_the_wire_holds_its_summary_as
     assert_eq!(
         body["messages"][0],
         json!({"role": "user", "content": [
-            {"type": "text", "text": "THE SUMMARY"},
+            {"type": "text", "text": framed("THE SUMMARY")},
             {"type": "text", "text": "new question"}
         ]})
     );

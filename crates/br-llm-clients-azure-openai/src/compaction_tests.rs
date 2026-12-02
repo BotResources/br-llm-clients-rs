@@ -3,7 +3,7 @@ use serde_json::json;
 
 use crate::test_support::{build, chat, responses, settings};
 use crate::test_wire::{
-    Capture, IgnoreSink, hello, lookup_tool, native_request, with_compaction_entry,
+    Capture, IgnoreSink, framed, hello, lookup_tool, native_request, with_compaction_entry,
 };
 use crate::{
     AzureOpenAiApi, Capabilities, CapabilitiesSpec, PROVIDER_NAME, ResponsesOptions,
@@ -72,9 +72,9 @@ async fn given_a_compaction_entry_when_called_then_the_wire_holds_its_summary_as
  {
     let expected = [
         json!({"role": "user", "content": [
-            {"type": "text", "text": "THE SUMMARY"}, {"type": "text", "text": "new question"}]}),
+            {"type": "text", "text": framed("THE SUMMARY")}, {"type": "text", "text": "new question"}]}),
         json!({"type": "message", "role": "user", "content": [
-            {"type": "input_text", "text": "THE SUMMARY"},
+            {"type": "input_text", "text": framed("THE SUMMARY")},
             {"type": "input_text", "text": "new question"}]}),
     ];
     for (api, wanted) in routes().into_iter().zip(expected) {

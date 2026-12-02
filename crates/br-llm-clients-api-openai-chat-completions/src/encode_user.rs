@@ -14,9 +14,9 @@ pub(crate) fn plan_user(
     for part in parts {
         match part {
             RenderedPart::Text(text) => plan.parts.push(UserPart::Text(text.clone())),
-            RenderedPart::Compaction(compaction) => plan
-                .parts
-                .push(UserPart::Text(compaction_text(compaction).to_owned())),
+            RenderedPart::Compaction(compaction) => {
+                plan.parts.push(UserPart::Text(compaction_text(compaction)))
+            }
             RenderedPart::Image(image) => plan.parts.push(UserPart::Image(image_part(image)?)),
             RenderedPart::ToolResult {
                 wire_id,

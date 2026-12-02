@@ -8,7 +8,7 @@ use br_llm_clients_core::{
 use serde_json::json;
 
 use crate::test_wire::{
-    Capture, IgnoreSink, hello, lookup_tool, model, native_request, with_compaction_entry,
+    Capture, IgnoreSink, framed, hello, lookup_tool, model, native_request, with_compaction_entry,
 };
 use crate::{ModelProfile, OpenAiClient, OpenAiConfig, PROVIDER_NAME};
 
@@ -69,7 +69,7 @@ async fn given_a_compaction_entry_when_called_then_the_wire_holds_its_summary_as
     assert_eq!(
         body["input"][0]["content"],
         json!([
-            {"type": "input_text", "text": "THE SUMMARY"},
+            {"type": "input_text", "text": framed("THE SUMMARY")},
             {"type": "input_text", "text": "new question"}
         ])
     );
