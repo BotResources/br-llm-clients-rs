@@ -18,7 +18,8 @@
 //! 1. `summary` — the text summary pair. Call A is the first step of a tool loop; call B is
 //!    the text summary request on the same thread (the step history, its tool result, then a
 //!    closing user text). Each pair has its own nonce at the head of the system prompt, so no
-//!    pair reads another pair's cache. The forms: block markers `auto` (top-level automatic
+//!    pair reads another pair's cache. The members of each body are in the order the dialect sends
+//!    since 0.5.0 (`tools`, `system`, the others, `messages` last). The forms: block markers `auto` (top-level automatic
 //!    `cache_control` only), `explicit` (block markers only, with one on the last block),
 //!    `both` (what the dialect sends since 6b7e8b8); the closing text `merged` into the last
 //!    user message or `separate` (its own user message); a 5 s or 30 s delay between A and B;
@@ -54,8 +55,8 @@
 //!
 //! The note of a loop row gives the first member of the body as sent.
 //!
-//! The groups are shared with the example `live_cache_matrix` of `br-llm-clients-anthropic`,
-//! which sends the same requests to the first-party API: the files of
+//! The groups are shared with the examples `live_cache_matrix` of `br-llm-clients-anthropic` and
+//! `br-llm-clients-aws-bedrock`, which send the same requests to their hosts: the files of
 //! `live_cache_matrix_support/` are provider-neutral, except `setup.rs` and `google_token.rs`.
 
 use std::fmt::Display;

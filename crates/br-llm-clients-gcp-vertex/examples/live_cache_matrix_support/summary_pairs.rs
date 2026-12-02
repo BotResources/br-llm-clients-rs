@@ -62,7 +62,7 @@ fn pairs() -> Vec<Pair> {
                     form: Form {
                         marks,
                         closing,
-                        order: Order::Sorted,
+                        order: Order::PromptFirst,
                     },
                     delay,
                     ban: true,
@@ -77,7 +77,7 @@ fn pairs() -> Vec<Pair> {
                 form: Form {
                     marks: Marks::Both,
                     closing,
-                    order: Order::Sorted,
+                    order: Order::PromptFirst,
                 },
                 delay,
                 ban: false,
@@ -89,7 +89,7 @@ fn pairs() -> Vec<Pair> {
         form: Form {
             marks: Marks::Both,
             closing: Closing::Merged,
-            order: Order::Sorted,
+            order: Order::PromptFirst,
         },
         delay: SHORT,
         ban: false,

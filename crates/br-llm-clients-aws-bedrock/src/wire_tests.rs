@@ -314,4 +314,12 @@ async fn given_tools_and_a_system_prompt_when_called_then_the_sent_body_opens_on
     let messages = text.find(",\"messages\":[{").expect("the messages");
     assert!(system < messages, "{text}");
     assert!(text.ends_with("\"role\":\"user\"}]}"), "{text}");
+    // No rewrite on this host: the model stays in the body, in its place by name before
+    // `messages`, and the version goes in a header, not in the body.
+    let model = text
+        .find(&format!(",\"model\":\"{DECLARED}\","))
+        .expect("the model in the body");
+    assert!(system < model && model < messages, "{text}");
+    assert!(!text.contains("\"anthropic_version\""), "{text}");
+    assert_eq!(sent.header_values("anthropic-version"), vec!["2023-06-01"]);
 }
