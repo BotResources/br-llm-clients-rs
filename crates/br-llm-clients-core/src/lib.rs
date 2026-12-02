@@ -1,6 +1,7 @@
 mod accepted;
 mod build_error;
 mod cache;
+mod cache_options;
 mod call_outcome;
 mod call_outcome_stored;
 mod call_report;
@@ -28,11 +29,15 @@ mod tool;
 #[cfg(test)]
 mod accepted_tests;
 #[cfg(test)]
+mod cache_options_tests;
+#[cfg(test)]
 mod call_outcome_refusal_tests;
 #[cfg(test)]
 mod call_outcome_stored_tests;
 #[cfg(test)]
 mod call_outcome_tests;
+#[cfg(test)]
+mod call_report_provider_tests;
 #[cfg(test)]
 mod capabilities_check_grid_tests;
 #[cfg(test)]
@@ -61,6 +66,8 @@ mod client_error_mirror_tests;
 mod client_error_stored_tests;
 #[cfg(test)]
 mod client_error_tests;
+#[cfg(test)]
+mod client_request_compaction_tests;
 #[cfg(test)]
 mod client_request_tests;
 #[cfg(test)]
@@ -98,7 +105,7 @@ pub use output_mode::{OutputMode, StructuredShape};
 pub use reasoning::ReasoningLevel;
 pub use render::{
     RenderedHistory, RenderedMessage, RenderedPart, RenderedResultPart, RenderedRole,
-    render_history,
+    compaction_text, render_history,
 };
 pub use schema::SCHEMA_VERSION;
 pub use sink::StreamSink;

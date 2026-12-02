@@ -1,4 +1,5 @@
 mod calls;
+mod compaction;
 mod content;
 mod escape;
 mod frames;
@@ -11,6 +12,8 @@ mod results;
 mod turns;
 mod types;
 
+#[cfg(test)]
+mod compaction_tests;
 #[cfg(test)]
 mod content_tests;
 #[cfg(test)]
@@ -36,6 +39,7 @@ mod test_support;
 #[cfg(test)]
 mod wire_id_tests;
 
+pub use compaction::compaction_text;
 pub use types::{RenderedHistory, RenderedMessage, RenderedPart, RenderedResultPart, RenderedRole};
 
 use crate::client_error::ClientError;
@@ -44,7 +48,12 @@ use refusal::invalid;
 
 pub fn render_history(request: &ClientRequest) -> Result<RenderedHistory, ClientError> {
     let calls = calls::CallTable::of(request.history());
-    let messages = turns::messages(request.history(), request.reply_turn(), &calls)?;
+    let messages = turns::messages(
+        request.history(),
+        request.reply_turn(),
+        request.last_user_text(),
+        &calls,
+    )?;
     if messages.is_empty() {
         return Err(invalid("the history renders no message"));
     }

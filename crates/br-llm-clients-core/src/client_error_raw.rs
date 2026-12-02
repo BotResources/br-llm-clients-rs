@@ -44,6 +44,7 @@ pub(crate) enum RawClientError {
     StructuredOutputWithToolsNotSupported {},
     ToolsNotSupported {},
     CacheNotSupported {},
+    CompactionNotSupported {},
     ImageNotSupported {},
     ImageMediaTypeNotSupported {
         media_type: MediaType,
@@ -110,6 +111,7 @@ impl From<RawClientError> for ClientError {
             }
             RawClientError::ToolsNotSupported {} => ClientError::ToolsNotSupported,
             RawClientError::CacheNotSupported {} => ClientError::CacheNotSupported,
+            RawClientError::CompactionNotSupported {} => ClientError::CompactionNotSupported,
             RawClientError::ImageNotSupported {} => ClientError::ImageNotSupported,
             RawClientError::ImageMediaTypeNotSupported { media_type } => {
                 ClientError::ImageMediaTypeNotSupported { media_type }

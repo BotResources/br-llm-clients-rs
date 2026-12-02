@@ -63,6 +63,7 @@ fn read_incoming(entry: &IncomingEntry, images: &mut Vec<Option<MediaType>>) {
         IncomingEntry::AgentMail(mail) => read_plain(mail.content(), images),
         IncomingEntry::AgentOutput(output) => read_plain(output.content(), images),
         IncomingEntry::PartialAgentOutput(output) => read_plain(output.content(), images),
+        IncomingEntry::Compaction(_) => {}
         _ => {}
     }
 }
@@ -82,6 +83,7 @@ fn read_turn_entry(entry: &TurnEntry, reply: bool, images: &mut Vec<Option<Media
                 read_plain(result.content(), images);
             }
         }
+        TurnEntry::Compaction(_) => {}
         _ => {}
     }
 }
@@ -93,6 +95,7 @@ fn read_response_block(block: &ContentBlock, reply: bool, images: &mut Vec<Optio
         ContentBlock::ProviderToolExecutionRecord(record) if reply => {
             read_plain(record.content(), images);
         }
+        ContentBlock::Compaction(_) => {}
         _ => {}
     }
 }

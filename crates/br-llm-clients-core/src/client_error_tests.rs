@@ -40,6 +40,7 @@ pub(crate) fn every_case() -> Vec<ClientError> {
         ClientError::StructuredOutputWithToolsNotSupported,
         ClientError::ToolsNotSupported,
         ClientError::CacheNotSupported,
+        ClientError::CompactionNotSupported,
         ClientError::ImageNotSupported,
         ClientError::ImageMediaTypeNotSupported {
             media_type: MediaType::Gif,

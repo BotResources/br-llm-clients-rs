@@ -2,6 +2,7 @@ use std::future::Future;
 use std::pin::Pin;
 
 use crate::call_outcome::CallOutcome;
+use crate::capabilities::Capabilities;
 use crate::client_request::ClientRequest;
 use crate::client_settings::ClientSettings;
 use crate::sink::StreamSink;
@@ -16,4 +17,6 @@ pub trait Client: Send + Sync {
     ) -> BoxFuture<'a, CallOutcome>;
 
     fn settings(&self) -> &ClientSettings;
+
+    fn capabilities(&self) -> Capabilities;
 }

@@ -33,7 +33,7 @@ fn given_a_document_of_the_previous_schema_when_loaded_then_refused_naming_the_s
 fn given_the_current_shape_under_another_schema_when_loaded_then_refused_naming_the_schema() {
     for schema in [
         "br-llm-clients-core/1",
-        "br-llm-clients-core/3",
+        "br-llm-clients-core/4",
         "other/2",
         "",
     ] {

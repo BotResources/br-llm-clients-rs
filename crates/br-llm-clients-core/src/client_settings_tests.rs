@@ -15,7 +15,7 @@ fn settings() -> ClientSettings {
 fn given_settings_when_stored_then_they_carry_the_schema() {
     let json = serde_json::to_value(settings()).unwrap();
     assert_eq!(json["schema"], serde_json::json!(SCHEMA_VERSION));
-    assert_eq!(SCHEMA_VERSION, "br-llm-clients-core/2");
+    assert_eq!(SCHEMA_VERSION, "br-llm-clients-core/3");
 }
 
 #[test]
@@ -23,7 +23,7 @@ fn given_settings_when_stored_then_the_object_has_the_five_keys_and_a_bare_model
     assert_eq!(
         serde_json::to_value(settings()).unwrap(),
         serde_json::json!({
-            "schema": "br-llm-clients-core/2",
+            "schema": "br-llm-clients-core/3",
             "model": "model-x",
             "reasoning": "off",
             "cache": "not_required",
@@ -60,7 +60,7 @@ fn given_settings_when_round_tripped_then_identical() {
 
 #[test]
 fn given_another_schema_when_loaded_then_refused() {
-    for schema in ["br-llm-clients-core/1", "br-llm-clients-core/3", "other/2"] {
+    for schema in ["br-llm-clients-core/1", "br-llm-clients-core/4", "other/2"] {
         let mut json = serde_json::to_value(settings()).unwrap();
         json["schema"] = serde_json::json!(schema);
         assert!(

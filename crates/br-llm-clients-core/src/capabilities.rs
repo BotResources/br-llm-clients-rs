@@ -74,6 +74,10 @@ impl Capabilities {
         self.spec.caching
     }
 
+    pub fn compaction(&self) -> bool {
+        self.spec.compaction
+    }
+
     pub fn images(&self) -> bool {
         self.spec.images
     }

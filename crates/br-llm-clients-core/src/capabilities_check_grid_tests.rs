@@ -9,6 +9,7 @@ fn uses_a_feature(call: &CallShape) -> bool {
         || call.tools
         || call.structured
         || call.image.is_some()
+        || call.compaction
 }
 
 fn every_call() -> Vec<CallShape> {
@@ -22,14 +23,17 @@ fn every_call() -> Vec<CallShape> {
                             .into_iter()
                             .chain(ALL_MEDIA_TYPES.into_iter().map(Some));
                         for image in images {
-                            calls.push(CallShape {
-                                level,
-                                cache,
-                                tokens,
-                                tools,
-                                structured,
-                                image,
-                            });
+                            for compaction in [true, false] {
+                                calls.push(CallShape {
+                                    level,
+                                    cache,
+                                    tokens,
+                                    tools,
+                                    structured,
+                                    image,
+                                    compaction,
+                                });
+                            }
                         }
                     }
                 }
@@ -85,7 +89,7 @@ fn expected_refusal(spec: &CapabilitiesSpec, call: &CallShape) -> Option<Step> {
         Accepted::Any => true,
         Accepted::Only(list) => list.contains(&mime),
     };
-    let broken: [bool; 8] = [
+    let broken: [bool; 9] = [
         !accepted_level,
         call.cache == CacheRequirement::Required && !spec.caching,
         call.tokens > spec.max_output_tokens.get(),
@@ -97,6 +101,7 @@ fn expected_refusal(spec: &CapabilitiesSpec, call: &CallShape) -> Option<Step> {
         call.image.is_some() && !spec.images,
         call.image
             .is_some_and(|mime| spec.images && !accepted_mime(mime)),
+        call.compaction && !spec.compaction,
     ];
     STEPS
         .into_iter()
@@ -119,6 +124,7 @@ fn given_a_grid_of_declarations_and_calls_when_checked_then_the_first_broken_rul
             structured_output: true,
             structured_output_with_tools: false,
             caching: false,
+            compaction: false,
             images: true,
             image_media_types: Accepted::Only(vec![MediaType::Png, MediaType::Jpeg]),
         },
@@ -130,6 +136,10 @@ fn given_a_grid_of_declarations_and_calls_when_checked_then_the_first_broken_rul
         CapabilitiesSpec {
             structured_output: false,
             structured_output_with_tools: true,
+            ..CapabilitiesSpec::everything()
+        },
+        CapabilitiesSpec {
+            compaction: false,
             ..CapabilitiesSpec::everything()
         },
     ];
