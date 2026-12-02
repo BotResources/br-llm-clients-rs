@@ -23,6 +23,7 @@ mod dialect;
 mod encode;
 mod encode_blocks;
 mod encode_messages;
+mod encode_order;
 mod encode_schema;
 mod encode_settings;
 mod encode_tools;
@@ -73,7 +74,11 @@ mod encode_cache_tests;
 #[cfg(test)]
 mod encode_envelope_tests;
 #[cfg(test)]
+mod encode_loop_prefix_tests;
+#[cfg(test)]
 mod encode_messages_tests;
+#[cfg(test)]
+mod encode_order_tests;
 #[cfg(test)]
 mod encode_reasoning_tests;
 #[cfg(test)]

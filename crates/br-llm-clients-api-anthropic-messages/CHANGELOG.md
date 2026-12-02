@@ -9,6 +9,24 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.1
+
+### Fixed
+
+- The members of the body come in a fixed order: `tools`, then `system`, then every other
+  member by name in byte order (a member of the extra body takes its place by name), then
+  `messages` last. The members of every object inside the body are written by name. 0.4.0 wrote
+  the body as a `serde_json` map, so every member came by name and `messages` came before
+  `system` and `tools`. The encoder now writes the order itself, so it does not depend on the
+  key order of the map or on the `preserve_order` feature of `serde_json`.
+- With this order, everything before `messages` is the same bytes from one step of a tool loop
+  to the next, and the messages of a step are the first bytes of the messages of the next. One
+  host (the global endpoint of Vertex AI) was seen to read the cache on the steps of a tool loop
+  only with this order; the Anthropic API reads it with either order.
+- Nothing else changes: the body holds the same members with the same values as in 0.4.0, and
+  the headers, the options, the decoder and the error tables are as in 0.4.0. Raw byte tests fix
+  the order.
+
 ## 0.4.0
 
 Opens the line 0.4 (Libraries registry: minor 0.4 of
