@@ -9,6 +9,15 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.3.1
+
+### Changed
+
+- Pins `br-llm-clients-api-anthropic-messages` 0.4.1: the members of the body come in a fixed
+  order, `tools` and `system` first and `messages` last, so the global endpoint of Vertex AI
+  reads the cache on the steps of a tool loop. The body holds the same members with the same
+  values as in 0.3.0.
+
 ## 0.3.0
 
 Opens the line 0.3 (Libraries registry: minor 0.3 of `br-llm-clients-gcp-vertex`). The calls, the
