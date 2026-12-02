@@ -53,7 +53,8 @@ form to decide whether a version ships.
   new request.`), `<conversation_summary>`, the summary escaped as the text of
   a block (`&`, `<` and `>`), and `</conversation_summary>`, joined with no
   separator. The closing tag separates the summary from what follows in the
-  same `User` message. The wording of the sentence is provisional.
+  same `User` message. The sentence and the frame are fixed; they were checked
+  with live models through a real runner.
 - The last user text is rendered as the last part of the rendering: added to a
   final `User` message, or as a new `User` message.
 
