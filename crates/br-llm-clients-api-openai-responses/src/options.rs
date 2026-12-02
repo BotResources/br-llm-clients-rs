@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde_json::{Map, Value};
 
-use crate::option_values::{PromptCacheMode, ServiceTier};
+use crate::option_values::{PromptCacheMode, ServiceTier, ToolBanParameter};
 use crate::options_error::OptionsError;
 
 const RESERVED_MEMBERS: [&str; 13] = [
@@ -65,6 +65,7 @@ pub struct Options {
     pub prompt_cache_key: Option<String>,
     pub service_tier: Option<ServiceTier>,
     pub cache_mode: Option<PromptCacheMode>,
+    pub tool_ban_parameter: ToolBanParameter,
     pub(crate) extra_body: Map<String, Value>,
 }
 
@@ -96,6 +97,7 @@ impl fmt::Debug for Options {
             .field("prompt_cache_key", &cache_key)
             .field("service_tier", &self.service_tier)
             .field("cache_mode", &self.cache_mode)
+            .field("tool_ban_parameter", &self.tool_ban_parameter)
             .field("extra_body", &members)
             .finish()
     }

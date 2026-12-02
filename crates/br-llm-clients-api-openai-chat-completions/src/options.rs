@@ -3,6 +3,7 @@ use serde_json::{Map, Value};
 use crate::max_tokens_field::MaxTokensField;
 use crate::options_error::OptionsError;
 use crate::reasoning_table::ReasoningTable;
+use crate::tool_ban_parameter::ToolBanParameter;
 use crate::tool_only_content::ToolOnlyContent;
 
 const RESERVED_MESSAGE_FIELDS: [&str; 6] = [
@@ -37,6 +38,7 @@ pub struct ChatCompletionsOptions {
     omit_effort_above_off: bool,
     tool_only_content: ToolOnlyContent,
     empty_tool_result_text: Option<String>,
+    tool_ban_parameter: ToolBanParameter,
 }
 
 impl ChatCompletionsOptions {
@@ -52,6 +54,7 @@ impl ChatCompletionsOptions {
             omit_effort_above_off: false,
             tool_only_content: ToolOnlyContent::Omitted,
             empty_tool_result_text: None,
+            tool_ban_parameter: ToolBanParameter::Sent,
         }
     }
 
@@ -98,6 +101,15 @@ impl ChatCompletionsOptions {
     pub fn with_empty_tool_result_text(mut self, text: impl Into<String>) -> Self {
         self.empty_tool_result_text = Some(text.into());
         self
+    }
+
+    pub fn with_tool_ban_parameter(mut self, parameter: ToolBanParameter) -> Self {
+        self.tool_ban_parameter = parameter;
+        self
+    }
+
+    pub(crate) fn tool_ban_parameter(&self) -> ToolBanParameter {
+        self.tool_ban_parameter
     }
 
     pub(crate) fn reasoning_table(&self) -> &ReasoningTable {

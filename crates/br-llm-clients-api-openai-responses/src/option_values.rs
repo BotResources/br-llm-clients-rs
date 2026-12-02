@@ -39,3 +39,20 @@ impl PromptCacheMode {
         }
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
+pub enum ToolBanParameter {
+    #[default]
+    Sent,
+    Omitted,
+}
+
+impl ToolBanParameter {
+    pub(crate) fn is_sent(self) -> bool {
+        match self {
+            Self::Sent => true,
+            Self::Omitted => false,
+        }
+    }
+}

@@ -123,4 +123,8 @@ impl Client for MockClient {
     fn settings(&self) -> &ClientSettings {
         &self.settings
     }
+
+    fn capabilities(&self) -> Capabilities {
+        self.shared.capabilities().clone()
+    }
 }
