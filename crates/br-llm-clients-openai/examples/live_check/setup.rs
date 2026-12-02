@@ -117,18 +117,54 @@ impl Setup {
         self.build(&self.model, profile, level)
     }
 
+    /// The default client with `required` as the cache requirement and `section` under the key
+    /// of this provider in the cache options (used by the cache matrix).
+    #[allow(dead_code)]
+    pub fn cached_client(
+        &self,
+        required: bool,
+        section: Option<serde_json::Value>,
+    ) -> Result<OpenAiClient, Failure> {
+        let level = first_accepted(&self.profile, &[ReasoningLevel::Low]);
+        let requirement = if required {
+            CacheRequirement::Required
+        } else {
+            CacheRequirement::NotRequired
+        };
+        self.build_with(&self.model, &self.profile, level, requirement, section)
+    }
+
     fn build(
         &self,
         model: &str,
         profile: &ModelProfile,
         level: ReasoningLevel,
     ) -> Result<OpenAiClient, Failure> {
+        self.build_with(model, profile, level, CacheRequirement::NotRequired, None)
+    }
+
+    fn build_with(
+        &self,
+        model: &str,
+        profile: &ModelProfile,
+        level: ReasoningLevel,
+        requirement: CacheRequirement,
+        section: Option<serde_json::Value>,
+    ) -> Result<OpenAiClient, Failure> {
         let settings = ClientSettings::new(
             ModelName::new(model)?,
             level,
-            CacheRequirement::NotRequired,
+            requirement,
             MaxOutputTokens::new(MAX_OUTPUT_TOKENS)?,
         );
+        let settings = match section {
+            Some(section) => settings.with_cache_options(
+                [(br_llm_clients_openai::PROVIDER_NAME.to_owned(), section)]
+                    .into_iter()
+                    .collect(),
+            ),
+            None => settings,
+        };
         let config = OpenAiConfig::new(self.key.clone(), profile.clone());
         let config = match &self.base {
             Some(base) => config.with_base(base.clone()),

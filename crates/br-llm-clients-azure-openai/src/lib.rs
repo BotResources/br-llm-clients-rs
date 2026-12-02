@@ -12,6 +12,7 @@
 mod api;
 mod base;
 mod build_error;
+mod cache_section;
 mod client;
 mod config;
 mod dialect;
@@ -30,7 +31,7 @@ pub use br_llm_clients_api_openai_chat_completions::{
 };
 pub use br_llm_clients_api_openai_responses::{
     Options as ResponsesOptions, OptionsError as ResponsesOptionsError, PromptCacheMode,
-    ReasoningParameter, ReasoningSummary, ServiceTier,
+    ReasoningParameter, ReasoningSummary, ServiceTier, ToolBanParameter,
 };
 pub use br_llm_clients_core::{
     Accepted, Capabilities, CapabilitiesError, CapabilitiesSpec, IdSource,
@@ -41,4 +42,12 @@ pub use config::AzureOpenAiConfig;
 pub use version::AzureOpenAiVersion;
 
 #[cfg(test)]
+mod cache_tests;
+#[cfg(test)]
+mod compaction_tests;
+#[cfg(test)]
 mod endpoint_tests;
+#[cfg(test)]
+mod test_support;
+#[cfg(test)]
+mod test_wire;

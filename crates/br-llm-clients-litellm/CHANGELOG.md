@@ -9,6 +9,24 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.0
+
+Opens the line 0.4. The routes, the key placement, the headers and the errors of a call are those of 0.3, except as listed.
+
+### Added
+
+- The client reads its own key of `cache_options` at build: an object whose only members are `messages` and `responses`, each parsed by its dialect. An invalid section fails with `InvalidCacheOptions`, whatever the family and the cache requirement.
+- With `Required`, the member of the family replaces the cache options of the `ApiFamily`: the lifetime on the messages route, the key and the mode on the responses route.
+- `Client::capabilities` answers the capabilities of the config with `compaction` false.
+- The call report names the provider (`litellm`).
+- A stored Compaction goes out as text. The tool-call ban is sent as `tool_choice` `none` when tools are declared. The re-exports `ChatCompletionsToolBanParameter`, `ResponsesToolBanParameter` and `MessagesToolBanParameter` let the operator omit it per family.
+
+### Changed
+
+- Breaking, the dependencies. The crate builds on `br-llm-clients-core` 0.6, `br-llm-clients-common-call` 0.4, `br-llm-clients-api-openai-responses` 0.4, `br-llm-clients-api-openai-chat-completions` 0.4 and `br-llm-clients-api-anthropic-messages` 0.5.
+- On the Messages route with the cache required, the body is that of `br-llm-clients-api-anthropic-messages` 0.5: the system prompt is one text block that carries a cache breakpoint, and a closing user text gets a breakpoint before it. The members keep their order.
+- A native compaction request is refused with `CompactionNotSupported`.
+
 ## 0.3.1
 
 ### Changed

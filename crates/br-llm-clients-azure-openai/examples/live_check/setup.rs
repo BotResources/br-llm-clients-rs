@@ -120,12 +120,41 @@ impl Setup {
     }
 
     pub fn client(&self, route: Route, deployment: &str) -> Result<AzureOpenAiClient, Failure> {
+        self.cached_client(route, deployment, false, None)
+    }
+
+    /// A client with `required` as the cache requirement and `section` under the key of this
+    /// provider in the cache options (used by the cache matrix).
+    #[allow(dead_code)]
+    pub fn cached_client(
+        &self,
+        route: Route,
+        deployment: &str,
+        required: bool,
+        section: Option<serde_json::Value>,
+    ) -> Result<AzureOpenAiClient, Failure> {
+        let requirement = if required {
+            CacheRequirement::Required
+        } else {
+            CacheRequirement::NotRequired
+        };
         let settings = ClientSettings::new(
             ModelName::new(deployment)?,
             ReasoningLevel::Off,
-            CacheRequirement::NotRequired,
+            requirement,
             MaxOutputTokens::new(MAX_OUTPUT_TOKENS)?,
         );
+        let settings = match section {
+            Some(section) => settings.with_cache_options(
+                [(
+                    br_llm_clients_azure_openai::PROVIDER_NAME.to_owned(),
+                    section,
+                )]
+                .into_iter()
+                .collect(),
+            ),
+            None => settings,
+        };
         let config = AzureOpenAiConfig::new(
             self.endpoint.clone(),
             self.key.clone(),

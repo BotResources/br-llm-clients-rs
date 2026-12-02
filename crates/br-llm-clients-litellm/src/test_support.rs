@@ -83,3 +83,50 @@ impl StreamSink for NullSink {
         Box::pin(async {})
     }
 }
+
+pub(crate) fn settings(
+    cache: CacheRequirement,
+    section: Option<(&str, serde_json::Value)>,
+) -> ClientSettings {
+    let settings = ClientSettings::new(
+        ModelName::new("test-group").unwrap(),
+        ReasoningLevel::Off,
+        cache,
+        MaxOutputTokens::new(64).unwrap(),
+    );
+    match section {
+        Some((name, value)) => {
+            settings.with_cache_options([(name.to_owned(), value)].into_iter().collect())
+        }
+        None => settings,
+    }
+}
+
+pub(crate) fn chat() -> ApiFamily {
+    ApiFamily::ChatCompletions(ChatCompletionsOptions::new(ReasoningTable::openai_effort()))
+}
+
+pub(crate) fn build(
+    settings: ClientSettings,
+    family: ApiFamily,
+    capture: Option<&crate::test_wire::Capture>,
+    capabilities: Option<Capabilities>,
+) -> Result<LiteLlmClient, crate::LiteLlmBuildError> {
+    let base = match capture {
+        Some(capture) => capture.base(),
+        None => Endpoint::https("https://proxy.example.com/").unwrap(),
+    };
+    let config = LiteLlmConfig::new(
+        base,
+        Secret::new(KEY).unwrap(),
+        family,
+        capabilities.unwrap_or_else(Capabilities::everything),
+    );
+    let http = HttpClient::new(HttpConfig::new(
+        Duration::from_secs(5),
+        Duration::from_secs(5),
+        Duration::from_secs(5),
+    ))
+    .unwrap();
+    LiteLlmClient::new(settings, config, http)
+}

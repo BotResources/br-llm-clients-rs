@@ -10,6 +10,7 @@
 )]
 
 mod build_error;
+mod cache_section;
 mod client;
 mod config;
 mod hooks;
@@ -23,7 +24,7 @@ mod validate;
 pub const PROVIDER_NAME: &str = "openai";
 
 pub use br_llm_clients_api_openai_responses::{
-    Map, PromptCacheMode, ReasoningParameter, ReasoningSummary, ServiceTier, Value,
+    Map, ReasoningParameter, ReasoningSummary, ServiceTier, Value,
 };
 pub use br_llm_clients_core::{
     Accepted, Capabilities, CapabilitiesError, CapabilitiesSpec, IdSource,
@@ -34,4 +35,10 @@ pub use config::OpenAiConfig;
 pub use profile::ModelProfile;
 
 #[cfg(test)]
+mod cache_tests;
+#[cfg(test)]
+mod compaction_tests;
+#[cfg(test)]
 mod endpoint_tests;
+#[cfg(test)]
+mod test_wire;

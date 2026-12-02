@@ -9,6 +9,22 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.3.0
+
+Opens the line 0.3. The calls, the headers, the errors of a call and the capabilities are those of 0.2. With settings that hold no section under `azure-openai`, the bodies are those of 0.2.
+
+### Changed
+
+- The crate builds on `br-llm-clients-core` 0.6, `br-llm-clients-common-call` 0.4, `br-llm-clients-api-openai-responses` 0.4 and `br-llm-clients-api-openai-chat-completions` 0.4.
+- The client reads its own section (`azure-openai`) of the cache options of the settings. On the Responses route, with `Required`, its `responses` member replaces both the prompt cache key and the cache mode of the `Options` of the caller.
+
+### Added
+
+- `AzureOpenAiBuildError::InvalidCacheOptions`: the section is not an object, holds a member other than `responses`, or holds a `responses` that the dialect refuses. Refused when the client is built, on both routes, whatever the `CacheRequirement`. The reason names the member and holds no value.
+- `capabilities` of `Client`: the capabilities of the config with `compaction` false, or `Capabilities::nothing()` when the config holds none (the client still checks no capability then).
+- The provider name `azure-openai` is set on every `CallReport`, with `CallSpec::with_provider`.
+- The crate re-exports `ToolBanParameter`. The ban on tool calls follows the `tool_ban_parameter` of the options that the caller gives, `Sent` by default. A live check of the cache read with it is not part of this release.
+
 ## 0.2.0
 
 Opens the line 0.2 (Libraries registry: minor 0.2 of `br-llm-clients-azure-openai`). The calls, the

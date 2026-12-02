@@ -11,4 +11,6 @@ pub enum OpenAiBuildError {
     InvalidEndpoint { reason: String },
     #[error("invalid extra body: {reason}")]
     InvalidExtraBody { reason: String },
+    #[error("invalid cache options: {reason}")]
+    InvalidCacheOptions { reason: String },
 }

@@ -7,11 +7,13 @@ use br_llm_clients_common_call::{
 };
 use br_llm_clients_common_http::BearerAuthorizer;
 use br_llm_clients_core::{
-    BoxFuture, CallOutcome, Client, ClientRequest, ClientSettings, StreamSink,
+    BoxFuture, CallOutcome, Capabilities, CapabilitiesSpec, Client, ClientRequest, ClientSettings,
+    StreamSink,
 };
 
 use crate::PROVIDER_NAME;
 use crate::build_error::OpenAiBuildError;
+use crate::cache_section::responses_options;
 use crate::config::OpenAiConfig;
 use crate::hooks::OpenAiHooks;
 use crate::options::{OptionInputs, dialect_options};
@@ -26,6 +28,7 @@ pub struct OpenAiClient {
     observed: CallEndpoint,
     spec: Arc<CallSpec>,
     settings: ClientSettings,
+    capabilities: Capabilities,
     endpoint: String,
 }
 
@@ -41,9 +44,7 @@ impl OpenAiClient {
             base,
             organization,
             project,
-            prompt_cache_key,
             service_tier,
-            cache_mode,
             extra_body,
             id_source,
         } = config;
@@ -59,9 +60,8 @@ impl OpenAiClient {
         let endpoint = responses_endpoint(base)?;
         let options = dialect_options(OptionInputs {
             profile: &profile,
-            prompt_cache_key,
+            cache: responses_options(&settings)?,
             service_tier,
-            cache_mode,
             extra_body,
         })?;
         let endpoint_text = endpoint.to_string();
@@ -72,9 +72,10 @@ impl OpenAiClient {
         if let Some(value) = project {
             headers.push((PROJECT_HEADER.to_owned(), value));
         }
+        let capabilities = without_compaction(&profile.into_capabilities());
         let dialect = Layered::new(
             Arc::new(OpenAiResponses::new(&settings, options)),
-            OpenAiHooks::new(profile.into_capabilities(), settings.clone()),
+            OpenAiHooks::new(capabilities.clone(), settings.clone()),
         );
         let spec = CallSpec::new(
             Arc::new(dialect),
@@ -82,6 +83,7 @@ impl OpenAiClient {
             Arc::new(BearerAuthorizer::new(&key)),
             http,
         )
+        .with_provider(PROVIDER_NAME)
         .with_extra_headers(headers)
         .with_secrets(vec![key]);
         let spec = match id_source {
@@ -91,6 +93,7 @@ impl OpenAiClient {
         Ok(Self {
             spec: Arc::new(spec),
             settings,
+            capabilities,
             endpoint: endpoint_text,
             observed,
         })
@@ -108,6 +111,10 @@ impl Client for OpenAiClient {
 
     fn settings(&self) -> &ClientSettings {
         &self.settings
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        self.capabilities.clone()
     }
 }
 
@@ -133,4 +140,11 @@ impl fmt::Debug for OpenAiClient {
             .field("endpoint", &self.endpoint)
             .finish_non_exhaustive()
     }
+}
+
+fn without_compaction(capabilities: &Capabilities) -> Capabilities {
+    Capabilities::normalized(CapabilitiesSpec {
+        compaction: false,
+        ..capabilities.spec().clone()
+    })
 }

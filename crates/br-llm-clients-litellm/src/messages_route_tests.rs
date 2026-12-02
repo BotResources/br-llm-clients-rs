@@ -86,7 +86,7 @@ async fn given_the_messages_route_with_tools_and_a_system_prompt_when_called_the
     let text = std::str::from_utf8(sent).expect("a UTF-8 body");
     assert!(text.starts_with("{\"tools\":[{"), "{text}");
     let system = text
-        .find("}],\"system\":\"rules\",")
+        .find("}],\"system\":[{\"cache_control\":{\"type\":\"ephemeral\"},\"text\":\"rules\",")
         .expect("the system after the tools");
     let messages = text.find(",\"messages\":[{").expect("the messages");
     assert!(system < messages, "{text}");
