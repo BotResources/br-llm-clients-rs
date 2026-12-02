@@ -1,4 +1,4 @@
-use br_llm_clients_core::{ClientError, RenderedPart, RenderedResultPart};
+use br_llm_clients_core::{ClientError, RenderedPart, RenderedResultPart, compaction_text};
 use br_llm_messages::{ImageBlock, ImageSource, ToolName};
 use serde_json::{Map, Value};
 
@@ -14,6 +14,9 @@ pub(crate) fn plan_user(
     for part in parts {
         match part {
             RenderedPart::Text(text) => plan.parts.push(UserPart::Text(text.clone())),
+            RenderedPart::Compaction(compaction) => {
+                plan.parts.push(UserPart::Text(compaction_text(compaction)))
+            }
             RenderedPart::Image(image) => plan.parts.push(UserPart::Image(image_part(image)?)),
             RenderedPart::ToolResult {
                 wire_id,

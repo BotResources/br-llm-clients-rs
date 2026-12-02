@@ -1,12 +1,13 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use br_llm_messages::{
-    AITurn, AgentId, Author, Base64Data, BlockId, ClosureReason, ContentBlock, Conversation,
-    ConversationId, EntryId, HumanId, HumanMessage, ImageBlock, ImageSource, IncomingEntry,
-    InputTurn, MediaType, ModelResponse, OpaqueJson, Perspective, PlainBlock, ProjectedThread,
-    RedactedThinkingBlock, ReplayFormat, ReplayMaterial, ReplayPayload, ResponseEnding,
-    ResponseMetadata, RuntimeNotice, RuntimeToolCall, RuntimeToolResult, RuntimeToolResults,
-    TextBlock, ThinkingBlock, ToolName, Turn, TurnClosure, TurnEntry, TurnId, Uuid,
+    AITurn, AgentId, Author, Base64Data, BlockId, ClosureReason, Compaction, CompactionProducer,
+    ContentBlock, Conversation, ConversationId, EntryId, HumanId, HumanMessage, ImageBlock,
+    ImageSource, IncomingEntry, InputTurn, MediaType, ModelResponse, OpaqueJson, Perspective,
+    PlainBlock, ProjectedThread, RedactedThinkingBlock, ReplayFormat, ReplayMaterial,
+    ReplayPayload, ResponseEnding, ResponseMetadata, RuntimeNotice, RuntimeToolCall,
+    RuntimeToolResult, RuntimeToolResults, TextBlock, ThinkingBlock, ToolName, Turn, TurnClosure,
+    TurnEntry, TurnId, Uuid,
 };
 
 use crate::envelope::REPLAY_FORMAT;
@@ -25,7 +26,7 @@ pub(crate) fn fresh_block() -> BlockId {
     BlockId::from_uuid(fresh()).expect("block id")
 }
 
-fn fresh_entry() -> EntryId {
+pub(crate) fn fresh_entry() -> EntryId {
     EntryId::from_uuid(fresh()).expect("entry id")
 }
 
@@ -171,4 +172,34 @@ pub(crate) fn reply(entries: Vec<TurnEntry>) -> Turn {
 
 pub(crate) fn earlier(entries: Vec<TurnEntry>) -> Turn {
     ai_turn(TurnId::from_uuid(fresh()).expect("turn"), entries)
+}
+
+pub(crate) fn compaction_turns(summary: &str, native: bool, after: &str) -> Vec<Turn> {
+    let human = HumanId::from_uuid(uuid_of(0x3100)).expect("human");
+    let old = fresh_entry();
+    let old_message =
+        HumanMessage::new(old, human, vec![plain_text("old question")]).expect("message");
+    let agent = AgentId::from_uuid(uuid_of(0x3000)).expect("agent");
+    let mut checkpoint = Compaction::new(fresh_entry(), agent, summary, old).expect("compaction");
+    if native {
+        checkpoint = checkpoint
+            .with_replay(replay("test.compaction", ReplayPayload::text("opaque")))
+            .with_producer(CompactionProducer::new("anthropic", "model-x").expect("producer"));
+    }
+    let new_message =
+        HumanMessage::new(fresh_entry(), human, vec![plain_text(after)]).expect("message");
+    let first = InputTurn::new(
+        TurnId::from_uuid(fresh()).expect("turn"),
+        vec![IncomingEntry::from(old_message)],
+    )
+    .expect("input");
+    let second = InputTurn::new(
+        TurnId::from_uuid(fresh()).expect("turn"),
+        vec![
+            IncomingEntry::Compaction(checkpoint),
+            IncomingEntry::from(new_message),
+        ],
+    )
+    .expect("input");
+    vec![Turn::InputTurn(first), Turn::InputTurn(second)]
 }

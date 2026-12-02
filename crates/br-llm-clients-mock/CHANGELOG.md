@@ -9,6 +9,22 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.7.0
+
+Opens the line 0.7 (Libraries registry: minor 0.7 of `br-llm-clients-mock`).
+
+### Changed
+
+- Breaking, the dependencies. The mock moves to `br-llm-clients-core` 0.6 and to `br-llm-messages` 2.2. An importer moves its own pins of both.
+- Breaking, the capabilities. A `CapabilitiesSpec` has the field `compaction`, so a spec written with every field named adds it. `CapabilitiesSpec::everything()` sets it.
+
+### Added
+
+- `capabilities` of `Client`: the mock gives the capabilities that it was built with. Every handle of a mock gives the same.
+- The refusal `CompactionNotSupported`, the last of the checks of the capabilities, for a request for a native compaction on a mock whose capabilities say no.
+- A `Compaction` block in a reply is sent whole, as a block of any other kind. It counts as a text in the checks of a success, and the identity source renews its id. The mock does not read the ban on tool calls and does not ask that the reply to a request for a native compaction hold a `Compaction` block.
+- The report of a call of the mock holds no provider name.
+
 ## 0.6.0
 
 ### Changed

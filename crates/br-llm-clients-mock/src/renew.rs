@@ -1,8 +1,9 @@
 use br_llm_clients_core::IdSource;
 use br_llm_messages::{
-    BlockId, Citation, CitationId, ContentBlock, EntryId, Error, ErrorCode, ImageBlock,
-    ModelResponse, PlainBlock, ProviderToolCall, ProviderToolExecutionRecord, ProviderToolResult,
-    RedactedThinkingBlock, RuntimeToolCall, StructuredBlock, TextBlock, ThinkingBlock,
+    BlockId, Citation, CitationId, CompactionBlock, ContentBlock, EntryId, Error, ErrorCode,
+    ImageBlock, ModelResponse, PlainBlock, ProviderToolCall, ProviderToolExecutionRecord,
+    ProviderToolResult, RedactedThinkingBlock, RuntimeToolCall, StructuredBlock, TextBlock,
+    ThinkingBlock,
 };
 
 use crate::derive_deltas::corrected_ending;
@@ -116,6 +117,17 @@ impl Renewer<'_> {
         }
     }
 
+    fn compaction(&self, old: &CompactionBlock) -> Renewed<CompactionBlock> {
+        let mut block = collide(CompactionBlock::new(self.id(), old.summary()))?;
+        if let Some(replay) = old.replay() {
+            block = block.with_replay(replay.clone());
+        }
+        if let Some(observed_at) = old.observed_at() {
+            block = block.with_observed_at(observed_at.clone());
+        }
+        Ok(block)
+    }
+
     fn structured(&self, old: &StructuredBlock) -> Renewed<StructuredBlock> {
         let block = collide(StructuredBlock::new(self.id(), old.value().clone()))?;
         Ok(match old.observed_at() {
@@ -184,6 +196,7 @@ impl Renewer<'_> {
             ContentBlock::ProviderToolExecutionRecord(record) => {
                 self.execution_record(record)?.into()
             }
+            ContentBlock::Compaction(compaction) => self.compaction(compaction)?.into(),
             other => other.clone(),
         })
     }
