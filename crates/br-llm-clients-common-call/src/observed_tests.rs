@@ -35,6 +35,10 @@ impl Client for Fixed {
     fn settings(&self) -> &ClientSettings {
         &self.settings
     }
+
+    fn capabilities(&self) -> br_llm_clients_core::Capabilities {
+        br_llm_clients_core::Capabilities::nothing()
+    }
 }
 
 impl ObservedClient for Fixed {

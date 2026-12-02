@@ -31,6 +31,18 @@ impl<H: DialectHooks> Dialect for Layered<H> {
         self.hooks.after_encode(encoded)
     }
 
+    fn encode_after_refusal(
+        &self,
+        request: &ClientRequest,
+        history: &RenderedHistory,
+        refusal: &ErrorInfo,
+    ) -> Option<Result<EncodedRequest, ClientError>> {
+        match self.inner.encode_after_refusal(request, history, refusal)? {
+            Ok(encoded) => Some(self.hooks.after_encode(encoded)),
+            Err(error) => Some(Err(error)),
+        }
+    }
+
     fn decoder(&self, output: &OutputMode) -> Box<dyn PayloadDecoder> {
         self.hooks.wrap_decoder(self.inner.decoder(output))
     }

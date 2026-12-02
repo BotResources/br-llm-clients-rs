@@ -56,4 +56,8 @@ pub enum ProviderEvent {
     RawUsage(Map<String, Value>),
     Error(ErrorInfo),
     Complete,
+    Compaction {
+        summary: String,
+        replay: Option<(ReplayFormat, String)>,
+    },
 }

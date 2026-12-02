@@ -197,6 +197,13 @@ fn read(line: &str) -> Option<ProviderEvent> {
         "model" => ProviderEvent::Model(key),
         "error" => return error(line),
         "complete" => ProviderEvent::Complete,
+        "compaction" => ProviderEvent::Compaction {
+            summary: rest,
+            replay: match key.as_str() {
+                "-" => None,
+                format => Some((ReplayFormat::new(format).ok()?, "opaque".to_owned())),
+            },
+        },
         _ => return None,
     })
 }

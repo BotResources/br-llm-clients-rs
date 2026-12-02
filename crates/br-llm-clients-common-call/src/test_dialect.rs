@@ -11,6 +11,8 @@ use crate::payload_decoder::PayloadDecoder;
 use crate::test_decoder::{DecoderLog, EndScript, ScriptDecoder};
 
 pub(crate) type Refine = Box<dyn Fn(&ErrorInfo) -> Option<ClientError> + Send + Sync>;
+pub(crate) type AfterRefusal =
+    Box<dyn Fn(&ErrorInfo) -> Option<Result<EncodedRequest, ClientError>> + Send + Sync>;
 pub(crate) type Answer = Box<dyn Fn(&Headers) -> Option<String> + Send + Sync>;
 
 pub(crate) struct ScriptedDialect {
@@ -27,6 +29,8 @@ pub(crate) struct ScriptedDialect {
     pub(crate) seen_modes: Mutex<Vec<OutputMode>>,
     pub(crate) seen_histories: Mutex<Vec<(ClientRequest, RenderedHistory)>>,
     pub(crate) end: EndScript,
+    pub(crate) after_refusal: AfterRefusal,
+    pub(crate) after_refusal_calls: AtomicUsize,
 }
 
 impl Default for ScriptedDialect {
@@ -45,6 +49,8 @@ impl Default for ScriptedDialect {
             seen_modes: Mutex::new(Vec::new()),
             seen_histories: Mutex::new(Vec::new()),
             end: EndScript::Events(Vec::new()),
+            after_refusal: Box::new(|_| None),
+            after_refusal_calls: AtomicUsize::new(0),
         }
     }
 }
@@ -121,5 +127,15 @@ impl Dialect for ScriptedDialect {
 
     fn answered_model(&self, headers: &Headers) -> Option<String> {
         (self.answered)(headers)
+    }
+
+    fn encode_after_refusal(
+        &self,
+        _request: &ClientRequest,
+        _history: &RenderedHistory,
+        refusal: &ErrorInfo,
+    ) -> Option<Result<EncodedRequest, ClientError>> {
+        self.after_refusal_calls.fetch_add(1, Ordering::SeqCst);
+        (self.after_refusal)(refusal)
     }
 }

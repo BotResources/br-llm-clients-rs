@@ -2,8 +2,8 @@ use std::collections::VecDeque;
 
 use br_llm_clients_core::IdSource;
 use br_llm_messages::{
-    BlockId, BlockStart, DeltaOp, EntryId, ExternalId, Finalization, OpaqueJson, ReplayFormat,
-    ResponseDelta, ToolName, TurnId,
+    BlockId, BlockStart, CompactionBlock, DeltaOp, EntryId, ExternalId, Finalization, OpaqueJson,
+    ReplayFormat, ReplayMaterial, ResponseDelta, ToolName, TurnId,
 };
 
 use crate::judge::{Held, Json};
@@ -17,6 +17,10 @@ pub(crate) enum Kind {
     ToolCall {
         name: ToolName,
         external_id: Option<ExternalId>,
+    },
+    Compaction {
+        summary: String,
+        replay: Option<ReplayMaterial>,
     },
 }
 
@@ -77,6 +81,12 @@ impl Block {
         }
     }
 
+    pub(crate) fn whole(kind: Kind) -> Self {
+        let mut block = Self::new(kind);
+        block.push(Op::End);
+        block
+    }
+
     pub(crate) fn accepts(&self, op: &Op) -> bool {
         matches!(
             (&self.kind, op),
@@ -129,6 +139,7 @@ impl Block {
             Kind::Redacted => Held::Redacted,
             Kind::Structured => Held::Structured(self.json_state()),
             Kind::ToolCall { .. } => Held::ToolCall(self.json_state()),
+            Kind::Compaction { .. } => Held::Compaction,
         }
     }
 
@@ -154,8 +165,21 @@ impl Block {
     }
 
     fn start(&mut self, cx: &mut Emit<'_>) {
-        if !matches!(self.kind, Kind::Text | Kind::Thinking) {
-            self.open(cx);
+        match &self.kind {
+            Kind::Text | Kind::Thinking => {}
+            Kind::Compaction { summary, replay } => {
+                let block = cx.ids.next_block_id();
+                self.id = Some(block);
+                // The summary was checked when the event was accepted, so the build holds.
+                if let Ok(whole) = CompactionBlock::new(block, summary.as_str()) {
+                    let whole = match replay {
+                        Some(material) => whole.with_replay(material.clone()),
+                        None => whole,
+                    };
+                    cx.push(DeltaOp::block_inserted(whole));
+                }
+            }
+            Kind::Redacted | Kind::Structured | Kind::ToolCall { .. } => self.open(cx),
         }
     }
 
@@ -190,6 +214,7 @@ impl Block {
         let finalize = match self.kind {
             Kind::Text | Kind::Thinking | Kind::Redacted => true,
             Kind::Structured | Kind::ToolCall { .. } => self.json_state() == Json::Complete,
+            Kind::Compaction { .. } => false,
         };
         if finalize {
             cx.push(DeltaOp::block_finalized(block, Finalization::accumulated()));
@@ -207,6 +232,7 @@ impl Block {
             Kind::ToolCall { name, external_id } => {
                 BlockStart::runtime_tool_call(Some(name.clone()), external_id.clone())
             }
+            Kind::Compaction { .. } => return,
         };
         cx.push(DeltaOp::block_started(block, start));
     }

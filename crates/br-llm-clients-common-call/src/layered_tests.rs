@@ -278,3 +278,114 @@ fn given_hooks_with_every_default_when_layered_answers_then_every_answer_is_the_
         vec![OutputMode::Plain, OutputMode::Plain]
     );
 }
+
+fn refusal_info() -> ErrorInfo {
+    ErrorInfo::new("refused").with_status(400)
+}
+
+fn resending_inner() -> Arc<ScriptedDialect> {
+    Arc::new(ScriptedDialect {
+        after_refusal: Box::new(|_| Some(Ok(EncodedRequest::new(b"{\"second\":1}".to_vec())))),
+        ..ScriptedDialect::default()
+    })
+}
+
+#[test]
+fn given_an_inner_dialect_that_resends_when_layered_is_asked_after_a_refusal_then_after_encode_gets_the_request_and_check_is_not_run()
+ {
+    let inner = resending_inner();
+    let hooks = Arc::new(Tracing::new(&inner));
+    let answer = layered(&inner, &hooks)
+        .encode_after_refusal(
+            &user_request(),
+            &rendered_of(&user_request()),
+            &refusal_info(),
+        )
+        .expect("an answer")
+        .expect("a request");
+    assert_eq!(answer.body(), b"{\"second\":1}");
+    assert_eq!(hooks.trace(), vec!["after_encode after 0 inner encodes"]);
+}
+
+#[test]
+fn given_after_encode_refuses_when_layered_is_asked_after_a_refusal_then_its_error_is_the_answer() {
+    let inner = resending_inner();
+    let mut tracing = Tracing::new(&inner);
+    tracing.after_error = Some(ClientError::ToolsNotSupported);
+    let hooks = Arc::new(tracing);
+    let answer = layered(&inner, &hooks).encode_after_refusal(
+        &user_request(),
+        &rendered_of(&user_request()),
+        &refusal_info(),
+    );
+    assert_eq!(
+        answer.map(|a| a.err()),
+        Some(Some(ClientError::ToolsNotSupported))
+    );
+}
+
+#[test]
+fn given_an_inner_dialect_that_gives_nothing_or_an_error_when_layered_is_asked_after_a_refusal_then_that_is_the_answer_and_no_hook_runs()
+ {
+    let silent = Arc::new(ScriptedDialect::default());
+    let hooks = Arc::new(Tracing::new(&silent));
+    assert!(
+        layered(&silent, &hooks)
+            .encode_after_refusal(
+                &user_request(),
+                &rendered_of(&user_request()),
+                &refusal_info()
+            )
+            .is_none()
+    );
+    let failing = Arc::new(ScriptedDialect {
+        after_refusal: Box::new(|_| Some(Err(ClientError::CompactionNotSupported))),
+        ..ScriptedDialect::default()
+    });
+    let failing_hooks = Arc::new(Tracing::new(&failing));
+    let answer = layered(&failing, &failing_hooks).encode_after_refusal(
+        &user_request(),
+        &rendered_of(&user_request()),
+        &refusal_info(),
+    );
+    assert_eq!(
+        answer.map(|a| a.err()),
+        Some(Some(ClientError::CompactionNotSupported))
+    );
+    assert!(hooks.trace().is_empty());
+    assert!(failing_hooks.trace().is_empty());
+}
+
+#[test]
+fn given_a_dialect_written_for_0_3_when_asked_after_a_refusal_then_it_asks_for_no_resend() {
+    struct Old;
+    impl Dialect for Old {
+        fn encode(
+            &self,
+            _request: &br_llm_clients_core::ClientRequest,
+            _history: &br_llm_clients_core::RenderedHistory,
+        ) -> Result<EncodedRequest, ClientError> {
+            Ok(EncodedRequest::new(Vec::new()))
+        }
+        fn decoder(&self, _output: &OutputMode) -> Box<dyn PayloadDecoder> {
+            unreachable!()
+        }
+        fn error_code(&self, _body: &str) -> Option<String> {
+            None
+        }
+        fn refine_error(&self, _info: &ErrorInfo) -> Option<ClientError> {
+            None
+        }
+        fn request_id(&self, _headers: &br_llm_clients_common_http::Headers) -> Option<String> {
+            None
+        }
+    }
+    assert!(
+        Old.encode_after_refusal(
+            &user_request(),
+            &rendered_of(&user_request()),
+            &refusal_info()
+        )
+        .is_none()
+    );
+}

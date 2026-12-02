@@ -3,8 +3,9 @@ use std::sync::Arc;
 
 use br_llm_clients_core::{ClientError, ClientRequest, DefaultIdSource, IdSource};
 use br_llm_messages::{
-    DeltaOp, EntryId, ExternalId, ModelName, ResponseDelta, ResponseEnding, ResponseMetadata,
-    ResponseMetadataUpdate, ToolName, TurnId, Usage,
+    DeltaOp, EntryId, ExternalId, ModelName, PlainText, ReplayFormat, ReplayMaterial,
+    ReplayPayload, ResponseDelta, ResponseEnding, ResponseMetadata, ResponseMetadataUpdate,
+    ToolName, TurnId, Usage,
 };
 
 use crate::block::{Block, Emit, Kind, Op};
@@ -126,6 +127,9 @@ impl Normalizer {
             ProviderEvent::RedactedThinkingData { key, format, data } => {
                 self.route(&key, Op::RedactedData { format, text: data }, &mut out)?;
             }
+            ProviderEvent::Compaction { summary, replay } => {
+                self.compaction(summary, replay, &mut out)?;
+            }
         }
         Ok(out)
     }
@@ -204,6 +208,25 @@ impl Normalizer {
         let index = self.settled.len().saturating_add(self.pending.len());
         self.open.insert(key.clone(), index);
         self.pending.push_back(Block::new(kind));
+        self.pump(out);
+        Ok(())
+    }
+
+    fn compaction(
+        &mut self,
+        summary: String,
+        replay: Option<(ReplayFormat, String)>,
+        out: &mut Vec<ResponseDelta>,
+    ) -> Result<(), ClientError> {
+        self.check_not_stopped()?;
+        if PlainText::new(summary.as_str()).is_err() {
+            return Err(malformed("the summary of a compaction is blank"));
+        }
+        let replay =
+            replay.map(|(format, text)| ReplayMaterial::new(format, ReplayPayload::text(text)));
+        self.begin(out);
+        self.pending
+            .push_back(Block::whole(Kind::Compaction { summary, replay }));
         self.pump(out);
         Ok(())
     }

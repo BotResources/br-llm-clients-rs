@@ -17,12 +17,14 @@ pub(crate) enum Held {
     Redacted,
     Structured(Json),
     ToolCall(Json),
+    Compaction,
 }
 
 struct Content {
     texts: usize,
     structured: usize,
     tool_calls: usize,
+    compactions: usize,
 }
 
 impl Content {
@@ -32,11 +34,14 @@ impl Content {
             texts: count(|block| matches!(block, Held::Text { nonblank: true })),
             structured: count(|block| matches!(block, Held::Structured(_))),
             tool_calls: count(|block| matches!(block, Held::ToolCall(_))),
+            compactions: count(|block| matches!(block, Held::Compaction)),
         }
     }
 
+    // A Compaction block counts as a text that is not blank, for ContentBlocked and
+    // ReplyUnusable only.
     fn is_empty(&self) -> bool {
-        self.texts == 0 && self.structured == 0 && self.tool_calls == 0
+        self.texts == 0 && self.structured == 0 && self.tool_calls == 0 && self.compactions == 0
     }
 }
 
@@ -50,7 +55,7 @@ fn blocked(stop: &ResponseEnding) -> bool {
 fn json_of(block: &Held) -> Option<&Json> {
     match block {
         Held::Structured(json) | Held::ToolCall(json) => Some(json),
-        Held::Text { .. } | Held::Thinking | Held::Redacted => None,
+        Held::Text { .. } | Held::Thinking | Held::Redacted | Held::Compaction => None,
     }
 }
 
