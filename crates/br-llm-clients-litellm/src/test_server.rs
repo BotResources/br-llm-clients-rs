@@ -29,10 +29,11 @@ impl Reply {
 }
 
 type HeaderList = Vec<(String, String)>;
+type Received = (HeaderList, Vec<u8>);
 
 pub(crate) struct TestServer {
     base: Endpoint,
-    received: Arc<Mutex<Vec<HeaderList>>>,
+    received: Arc<Mutex<Vec<Received>>>,
 }
 
 impl TestServer {
@@ -47,8 +48,8 @@ impl TestServer {
                 let log = Arc::clone(&log);
                 let wire = Arc::clone(&wire);
                 tokio::spawn(async move {
-                    let headers = serve(stream, &wire).await;
-                    log.lock().unwrap().push(headers);
+                    let request = serve(stream, &wire).await;
+                    log.lock().unwrap().push(request);
                 });
             }
         });
@@ -65,7 +66,7 @@ impl TestServer {
         assert_eq!(received.len(), 1, "one request is received");
         received
             .iter()
-            .flatten()
+            .flat_map(|(headers, _)| headers)
             .filter(|(candidate, _)| candidate.eq_ignore_ascii_case(name))
             .map(|(_, value)| value.clone())
             .collect()
@@ -76,7 +77,7 @@ impl TestServer {
             .lock()
             .unwrap()
             .iter()
-            .map(|headers| {
+            .map(|(headers, _)| {
                 headers
                     .iter()
                     .filter(|(candidate, _)| candidate.eq_ignore_ascii_case(name))
@@ -85,9 +86,19 @@ impl TestServer {
             })
             .collect()
     }
+
+    /// The body of each request received, in the order of arrival.
+    pub(crate) fn bodies(&self) -> Vec<Vec<u8>> {
+        self.received
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(_, body)| body.clone())
+            .collect()
+    }
 }
 
-async fn serve(mut stream: TcpStream, wire: &[u8]) -> Vec<(String, String)> {
+async fn serve(mut stream: TcpStream, wire: &[u8]) -> Received {
     let mut buffer = Vec::new();
     let mut chunk = [0_u8; 4096];
     let head_end = loop {
@@ -110,15 +121,15 @@ async fn serve(mut stream: TcpStream, wire: &[u8]) -> Vec<(String, String)> {
         .find(|(name, _)| name.eq_ignore_ascii_case("content-length"))
         .map(|(_, value)| value.parse().unwrap())
         .unwrap_or(0);
-    let mut body = buffer.len() - head_end - 4;
-    while body < length {
+    let mut body = buffer[head_end + 4..].to_vec();
+    while body.len() < length {
         let read = stream.read(&mut chunk).await.unwrap();
         assert!(read > 0, "the request body is complete");
-        body += read;
+        body.extend_from_slice(&chunk[..read]);
     }
     stream.write_all(wire).await.unwrap();
     stream.shutdown().await.unwrap();
-    headers
+    (headers, body)
 }
 
 fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {

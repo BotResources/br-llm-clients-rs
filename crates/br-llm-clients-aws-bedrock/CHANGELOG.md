@@ -9,6 +9,14 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.1
+
+### Changed
+
+- Pins `br-llm-clients-api-anthropic-messages` 0.4.1: the members of the body come in a fixed
+  order, `tools` and `system` first and `messages` last. The body holds the same members with
+  the same values as in 0.4.0.
+
 ## 0.4.0
 
 Opens the line 0.4 (Libraries registry: minor 0.4 of `br-llm-clients-aws-bedrock`). The calls, the
