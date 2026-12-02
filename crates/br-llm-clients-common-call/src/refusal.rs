@@ -11,8 +11,16 @@ pub(crate) const REFUSAL_BODY_CAP: usize = 65_536;
 pub(crate) async fn refuse(
     spec: &CallSpec,
     cache: &SecretsCache,
-    mut response: Response,
+    response: Response,
 ) -> ClientError {
+    classify_refusal(&*spec.dialect, refusal_info(spec, cache, response).await)
+}
+
+pub(crate) async fn refusal_info(
+    spec: &CallSpec,
+    cache: &SecretsCache,
+    mut response: Response,
+) -> ErrorInfo {
     let status = response.status();
     let delay = response.retry_after_ms().or_else(|| response.retry_after());
     let info = match response.body_mut().collect(REFUSAL_BODY_CAP).await {
@@ -30,9 +38,8 @@ pub(crate) async fn refuse(
         }
         Err(_) => ErrorInfo::new("").with_status(status),
     };
-    let info = match delay {
+    match delay {
         Some(delay) => info.with_retry_after(delay),
         None => info,
-    };
-    classify_refusal(&*spec.dialect, info)
+    }
 }

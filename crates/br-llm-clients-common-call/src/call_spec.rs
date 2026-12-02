@@ -16,6 +16,7 @@ pub struct CallSpec {
     pub(crate) secrets: Vec<Secret>,
     pub(crate) secret_log: SecretLog,
     pub(crate) ids: Arc<dyn IdSource>,
+    pub(crate) provider: Option<String>,
 }
 
 impl CallSpec {
@@ -34,6 +35,7 @@ impl CallSpec {
             secrets: Vec::new(),
             secret_log: SecretLog::new(),
             ids: Arc::new(DefaultIdSource),
+            provider: None,
         }
     }
 
@@ -54,6 +56,11 @@ impl CallSpec {
 
     pub fn with_id_source(mut self, ids: Arc<dyn IdSource>) -> Self {
         self.ids = ids;
+        self
+    }
+
+    pub fn with_provider(mut self, provider: impl Into<String>) -> Self {
+        self.provider = Some(provider.into());
         self
     }
 
