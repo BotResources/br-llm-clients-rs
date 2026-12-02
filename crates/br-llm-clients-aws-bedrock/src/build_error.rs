@@ -7,6 +7,8 @@ pub enum BedrockBuildError {
     InvalidCredential { reason: String },
     #[error("invalid endpoint: {reason}")]
     InvalidEndpoint { reason: String },
+    #[error("invalid cache options: {reason}")]
+    InvalidCacheOptions { reason: String },
 }
 
 impl BedrockBuildError {
@@ -24,6 +26,12 @@ impl BedrockBuildError {
 
     pub(crate) fn endpoint(reason: impl Into<String>) -> Self {
         Self::InvalidEndpoint {
+            reason: reason.into(),
+        }
+    }
+
+    pub(crate) fn cache_options(reason: impl Into<String>) -> Self {
+        Self::InvalidCacheOptions {
             reason: reason.into(),
         }
     }

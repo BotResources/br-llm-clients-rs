@@ -10,7 +10,7 @@ use br_llm_clients_common_call::{
     SecretLog, run, run_observed,
 };
 use br_llm_clients_core::{
-    BoxFuture, CallOutcome, Client, ClientRequest, ClientSettings, StreamSink,
+    BoxFuture, CallOutcome, Capabilities, Client, ClientRequest, ClientSettings, StreamSink,
 };
 
 use crate::PROVIDER_NAME;
@@ -24,6 +24,7 @@ use crate::hooks::VertexHooks;
 use crate::location;
 use crate::project;
 use crate::route::{base_of, predict_endpoint};
+use crate::settings_cache::cache_of;
 
 const VERTEX_VERSION: &str = "vertex-2023-10-16";
 
@@ -32,6 +33,7 @@ pub struct VertexClient {
     observed: CallEndpoint,
     spec: Arc<CallSpec>,
     settings: ClientSettings,
+    capabilities: Capabilities,
     project: String,
     location: String,
     base_override: bool,
@@ -64,15 +66,14 @@ impl VertexClient {
         let observed = observed_endpoint(&location, &base);
         let endpoint = predict_endpoint(&project, &location, settings.model().as_str(), base)?;
         let authorization = authorization(credential, &http);
+        let cache = cache_of(&settings, cache)?;
+        let capabilities = capabilities::of_model(settings.model().as_str());
         let dialect = Layered::new(
             Arc::new(AnthropicMessages::with_options(
                 &settings,
-                dialect_options(cache),
+                dialect_options(cache, capabilities.compaction()),
             )),
-            VertexHooks::new(
-                capabilities::of_model(settings.model().as_str()),
-                settings.clone(),
-            ),
+            VertexHooks::new(capabilities.clone(), settings.clone()),
         );
         let spec = CallSpec::new(
             Arc::new(dialect),
@@ -81,7 +82,8 @@ impl VertexClient {
             http,
         )
         .with_secrets(authorization.secrets)
-        .with_secret_log(authorization.log);
+        .with_secret_log(authorization.log)
+        .with_provider(PROVIDER_NAME);
         let spec = match id_source {
             Some(ids) => spec.with_id_source(ids),
             None => spec,
@@ -89,6 +91,7 @@ impl VertexClient {
         Ok(Self {
             spec: Arc::new(spec),
             settings,
+            capabilities,
             project,
             location,
             base_override,
@@ -101,11 +104,16 @@ pub(crate) fn observed_endpoint(location: &str, base: &Endpoint) -> CallEndpoint
     CallEndpoint::new(PROVIDER_NAME, DIALECT_NAME, base).with_region(location)
 }
 
-pub(crate) fn dialect_options(cache: VertexCache) -> MessagesOptions {
-    MessagesOptions::new()
+pub(crate) fn dialect_options(cache: VertexCache, native_compaction: bool) -> MessagesOptions {
+    let options = MessagesOptions::new()
         .with_model_placement(ModelPlacement::Omitted)
         .with_version_placement(VersionPlacement::Body(VERTEX_VERSION.to_owned()))
-        .with_cache_ttl(cache.messages().ttl())
+        .with_cache_ttl(cache.messages().ttl());
+    if native_compaction {
+        options.with_native_compaction(PROVIDER_NAME)
+    } else {
+        options
+    }
 }
 
 fn authorization(credential: VertexCredential, http: &HttpClient) -> Authorization {
@@ -138,6 +146,10 @@ impl Client for VertexClient {
 
     fn settings(&self) -> &ClientSettings {
         &self.settings
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        self.capabilities.clone()
     }
 }
 

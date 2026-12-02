@@ -10,6 +10,8 @@ use br_llm_clients_core::CacheRequirement;
 mod cache;
 #[path = "live_check_support/checks.rs"]
 mod checks;
+#[path = "live_check_support/compaction.rs"]
+mod compaction;
 #[path = "live_check_support/env.rs"]
 mod env;
 #[path = "live_check_support/observed.rs"]
@@ -20,6 +22,8 @@ mod report;
 mod sink;
 #[path = "live_check_support/thread.rs"]
 mod thread;
+#[path = "live_check_support/tool_ban.rs"]
+mod tool_ban;
 #[path = "live_check_support/tools.rs"]
 mod tools;
 
@@ -102,6 +106,22 @@ async fn run_path(setup: &env::Setup, path: &env::Path, http: &HttpClient) -> Re
             label,
             "cache read of one hour",
             cache::cache_read(&cached_one_hour, env::caches(&setup.model)).await,
+        ),
+        verdict(
+            label,
+            "tool ban and cache read (g)",
+            if env::caches(&setup.model) {
+                tool_ban::tool_ban_cache_read(&cached).await
+            } else {
+                println!("  the model declares no cache: nothing to check");
+                Ok(())
+            },
+        ),
+        verdict(
+            label,
+            "native compaction round trip (h)",
+            compaction::native_round_trip(&bedrock, br_llm_clients_aws_bedrock::PROVIDER_NAME)
+                .await,
         ),
         verdict(label, "error case", checks::missing_model(&missing).await),
     ];

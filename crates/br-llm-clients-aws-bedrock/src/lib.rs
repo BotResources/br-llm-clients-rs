@@ -19,6 +19,7 @@ mod credential;
 mod hooks;
 mod region;
 mod route;
+mod settings_cache;
 mod sigv4;
 mod visible;
 
@@ -35,4 +36,14 @@ pub use config::BedrockConfig;
 pub use credential::BedrockCredential;
 
 #[cfg(test)]
+mod capabilities_tests;
+#[cfg(test)]
 mod endpoint_tests;
+#[cfg(test)]
+mod settings_cache_tests;
+#[cfg(test)]
+mod test_server;
+#[cfg(test)]
+mod test_wire;
+#[cfg(test)]
+mod wire_tests;

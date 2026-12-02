@@ -9,6 +9,62 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.0
+
+Opens the line 0.4 (Libraries registry: minor 0.4 of `br-llm-clients-gcp-vertex`). It moves to
+`br-llm-clients-core` 0.6, `br-llm-clients-common-call` 0.4, `br-llm-clients-api-anthropic-messages`
+0.5 and `br-llm-messages` 2.2. A request with no compaction, no ban on tool calls and no cache
+section in the settings sends the same body as 0.3.1: the same members, in the same fixed order,
+with the same values, and the same headers, when the cache is not required. When the cache is
+required, the body also carries the block markers of the dialect 0.5: one that closes the tools and
+the system prompt, one before a closing user text.
+
+### Added
+
+- Cache options of the settings: `new` reads the section `PROVIDER_NAME` of
+  `ClientSettings::cache_options()`. Its only member is `messages`, read as the cache options of the
+  Messages API. When the section is there, it wins over the cache of the config (the environment
+  variable and the chart default); an empty section gives the default of 5 minutes. With no
+  section, the cache of the config is used. The sections of other providers are ignored.
+- `VertexBuildError::InvalidCacheOptions { reason }`: `new` refuses a section that is not a JSON object,
+  that holds a member other than `messages`, or whose `messages` is refused. The reason names the
+  section and the member, never the value. The refusal does not depend on the cache requirement.
+- Compaction per model: `claude-fable-5-1`, `claude-opus-5-5`, `claude-sonnet-5-5` and `claude-haiku-5-5` declare `compaction`. A model id the table does not hold declares
+  no compaction.
+- When the model declares compaction, the dialect gets `with_native_compaction(PROVIDER_NAME)`: a
+  compaction request is sent with the `compaction` member and the beta header
+  `anthropic-beta: compact-2026-09-04`, and a stored Compaction produced by this provider is sent as
+  the native block. When the native block is refused with `compaction_signature_invalid` or
+  `compaction_content_mismatch`, the request is sent once more with the summary as text (through
+  `Dialect::encode_after_refusal`). When the model declares no compaction, a compaction request is
+  refused with `CompactionNotSupported` before anything is sent, and a stored Compaction is sent as
+  text.
+- The ban on tool calls of `ClientRequest` is sent as `tool_choice: {"type": "none"}`
+  (`ToolBanParameter::Sent`, the default of the dialect).
+- Example `live_cache_matrix` (live, billed, credentials from the environment only): prints the
+  input, cache write and cache read tokens and the request id of each call for the text summary
+  pair in several cache forms, a native compaction of a history that ends with an assistant reply
+  and the calls after it, a tool loop of 3 steps and its control groups. How to run it is in the
+  head of the file. Its group code is provider-neutral and shared, by path, with the same example
+  of `br-llm-clients-anthropic`.
+- `VertexClient` implements `Client::capabilities`: it gives the declaration of its model.
+- The `CallSpec` carries `PROVIDER_NAME` (`with_provider`), so every call report names this
+  provider, on success and on failure.
+- The live-check example gains (g) the tool ban and the cache read: the same request of more
+  than 4096 tokens with one tool, sent with the cache required, then with the ban; it passes when
+  the second call reads the cache. It gains (h) a native compaction round trip when the model
+  declares compaction: a compaction request, then a request that starts with the returned block.
+
+### Not verified
+
+- No live call was made for this version. The beta header and the native block on this
+  provider, the cache read under the ban, and the resend in text form are checked only against a
+  local test server; the live checks (g) and (h) are ready to run.
+- The resend in text form may be refused again when the turn in progress holds thinking; the
+  second refusal is then returned as is.
+- The `Usage` of a compaction reply is 0 input and 0 output tokens (the top-level usage); the
+  cost is only in the raw usage (`usage.iterations`).
+
 ## 0.3.1
 
 ### Changed
