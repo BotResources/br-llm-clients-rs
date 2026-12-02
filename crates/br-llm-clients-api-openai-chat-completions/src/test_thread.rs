@@ -1,11 +1,11 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use br_llm_messages::{
-    AITurn, AgentId, Author, Base64Data, BlockId, ClosureReason, ContentBlock, Conversation,
-    ConversationId, EntryId, ExternalId, HumanId, HumanMessage, ImageBlock, ImageSource,
-    IncomingEntry, InputTurn, ItemRef, MediaType, ModelResponse, OpaqueJson, Perspective,
-    PlainBlock, ProjectedThread, ProviderToolCall, RedactedThinkingBlock, ReplayFormat,
-    ReplayMaterial, ReplayPayload, ResponseEnding, ResponseMetadata, RuntimeToolCall,
+    AITurn, AgentId, Author, Base64Data, BlockId, ClosureReason, Compaction, CompactionProducer,
+    ContentBlock, Conversation, ConversationId, EntryId, ExternalId, HumanId, HumanMessage,
+    ImageBlock, ImageSource, IncomingEntry, InputTurn, ItemRef, MediaType, ModelResponse,
+    OpaqueJson, Perspective, PlainBlock, ProjectedThread, ProviderToolCall, RedactedThinkingBlock,
+    ReplayFormat, ReplayMaterial, ReplayPayload, ResponseEnding, ResponseMetadata, RuntimeToolCall,
     RuntimeToolResult, RuntimeToolResults, StructuredBlock, TextBlock, ThinkingBlock, ToolName,
     Turn, TurnClosure, TurnEntry, TurnId, Uuid,
 };
@@ -25,7 +25,7 @@ pub(crate) fn block_id() -> BlockId {
     BlockId::from_uuid(fresh()).expect("a block id")
 }
 
-fn entry_id() -> EntryId {
+pub(crate) fn entry_id() -> EntryId {
     EntryId::from_uuid(fresh()).expect("an entry id")
 }
 
@@ -201,4 +201,33 @@ pub(crate) fn notice(value: &str) -> TurnEntry {
     TurnEntry::RuntimeNotice(
         br_llm_messages::RuntimeNotice::new(entry_id(), value).expect("a notice"),
     )
+}
+
+pub(crate) fn compaction_turns(summary: &str, native: bool, after: &str) -> Vec<Turn> {
+    let human = HumanId::from_uuid(uuid_of(0x3100)).expect("a human id");
+    let old = entry_id();
+    let old_message =
+        HumanMessage::new(old, human, vec![plain_text("old question")]).expect("a message");
+    let mut checkpoint = Compaction::new(entry_id(), agent(), summary, old).expect("a compaction");
+    if native {
+        checkpoint = checkpoint
+            .with_replay(material("test.compaction", "opaque"))
+            .with_producer(CompactionProducer::new("anthropic", "model-x").expect("a producer"));
+    }
+    let new_message =
+        HumanMessage::new(entry_id(), human, vec![plain_text(after)]).expect("a message");
+    let first = InputTurn::new(
+        TurnId::from_uuid(fresh()).expect("a turn id"),
+        vec![IncomingEntry::from(old_message)],
+    )
+    .expect("an input turn");
+    let second = InputTurn::new(
+        TurnId::from_uuid(fresh()).expect("a turn id"),
+        vec![
+            IncomingEntry::Compaction(checkpoint),
+            IncomingEntry::from(new_message),
+        ],
+    )
+    .expect("an input turn");
+    vec![Turn::InputTurn(first), Turn::InputTurn(second)]
 }

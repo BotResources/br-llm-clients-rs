@@ -44,6 +44,7 @@ pub(crate) fn encode(
     history: &RenderedHistory,
 ) -> Result<EncodedRequest, ClientError> {
     let reasoning = plan(fixed.reasoning, fixed.options)?;
+    refuse_native_compaction(request)?;
     let input = items(history)?;
     let mut body = Map::new();
     body.insert("model".to_owned(), Value::String(fixed.model.to_owned()));
@@ -63,6 +64,9 @@ pub(crate) fn encode(
     if !request.tools().is_empty() {
         body.insert("tools".to_owned(), Value::Array(tools(request.tools())?));
     }
+    if bans_tool_calls(request, fixed.options) {
+        body.insert("tool_choice".to_owned(), Value::String("none".to_owned()));
+    }
     if let OutputMode::Structured(shape) = request.output() {
         body.insert("text".to_owned(), text_field(shape)?);
     }
@@ -75,4 +79,18 @@ pub(crate) fn encode(
     add_options_fields(&mut body, fixed.options);
     Ok(EncodedRequest::new(Value::Object(body).to_string())
         .with_header("Content-Type", "application/json"))
+}
+
+fn refuse_native_compaction(request: &ClientRequest) -> Result<(), ClientError> {
+    if request.compaction_instructions().is_some() {
+        return Err(ClientError::CompactionNotSupported);
+    }
+    Ok(())
+}
+
+fn bans_tool_calls(request: &ClientRequest, options: &Options) -> bool {
+    request.tool_calls_forbidden()
+        && !request.tools().is_empty()
+        && options.tool_ban_parameter.is_sent()
+        && !options.extra_body().contains_key("tool_choice")
 }

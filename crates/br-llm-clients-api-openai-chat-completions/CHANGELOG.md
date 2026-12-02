@@ -9,6 +9,20 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.0
+
+Opens the line 0.4. For a history with no `Compaction` part and a request that forbids nothing, the body, the headers, the decoder and the error codes are those of 0.3.
+
+### Changed
+
+- The types of `br-llm-clients-core` and of `br-llm-messages` that this library names are those of `br-llm-clients-core` 0.6 and of `br-llm-messages` 2.2. The `Dialect` it implements is the one of `br-llm-clients-common-call` 0.4.
+
+### Added
+
+- A `Compaction` part of the history is sent in its text form: a `Text` part whose text is the `compaction_text` of core. This dialect has no native form.
+- A request for a native compaction is refused with `CompactionNotSupported`, after the reasoning refusal and before any other, and nothing is sent.
+- The ban on tool calls: a request that forbids tool calls and declares a tool gets `tool_choice` with `none`. The option `tool_ban_parameter` (`ToolBanParameter`: `Sent`, the default, or `Omitted`) switches it off for a host that stops reading its cache with it. A `tool_choice` in `extra_body` is sent as written and the dialect writes none.
+
 ## 0.3.0
 
 Opens the line 0.3 (Libraries registry: minor 0.3 of

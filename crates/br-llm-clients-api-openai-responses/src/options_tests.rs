@@ -62,7 +62,9 @@ fn given_several_reserved_members_when_set_then_one_of_them_is_named() {
     let error = Options::default()
         .with_extra_body(members(&[("model", json!(1)), ("tools", json!(2))]))
         .expect_err("a reserved member");
-    let OptionsError::ReservedExtraBodyMember { member: name } = error;
+    let OptionsError::ReservedExtraBodyMember { member: name } = error else {
+        panic!("expected a reserved member");
+    };
     assert!(name == "model" || name == "tools");
 }
 
