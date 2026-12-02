@@ -77,6 +77,8 @@ mod encode_assistant_tests;
 #[cfg(test)]
 mod encode_body_tests;
 #[cfg(test)]
+mod encode_byte_stability_tests;
+#[cfg(test)]
 mod encode_compaction_tests;
 #[cfg(test)]
 mod encode_golden_tests;
