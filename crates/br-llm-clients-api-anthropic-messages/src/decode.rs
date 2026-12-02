@@ -16,9 +16,9 @@ pub(crate) struct Decoder {
 }
 
 impl Decoder {
-    pub(crate) fn new(structured: bool) -> Self {
+    pub(crate) fn new(structured: bool, native_compaction: bool) -> Self {
         Self {
-            blocks: Blocks::new(structured),
+            blocks: Blocks::new(structured, native_compaction),
             started: false,
             stop_reason: None,
             usage: UsageRecord::default(),

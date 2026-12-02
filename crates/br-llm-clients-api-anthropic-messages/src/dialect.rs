@@ -4,8 +4,9 @@ use br_llm_clients_core::{
 };
 
 use crate::decode::Decoder;
-use crate::encode::{self, EncodeSettings};
+use crate::encode::{self, CompactionForm, EncodeSettings};
 use crate::errors;
+use crate::native_refusal::is_native_block_refusal;
 use crate::options::MessagesOptions;
 
 pub struct AnthropicMessages {
@@ -30,11 +31,20 @@ impl Dialect for AnthropicMessages {
         request: &ClientRequest,
         history: &RenderedHistory,
     ) -> Result<EncodedRequest, ClientError> {
-        encode::encode(&self.settings, request, history)
+        encode::encode(
+            &self.settings,
+            request,
+            history,
+            CompactionForm::NativeWhenFit,
+        )
+        .map(|encoded| encoded.request)
     }
 
     fn decoder(&self, output: &OutputMode) -> Box<dyn PayloadDecoder> {
-        Box::new(Decoder::new(matches!(output, OutputMode::Structured(_))))
+        Box::new(Decoder::new(
+            matches!(output, OutputMode::Structured(_)),
+            self.settings.options().native_compaction().is_some(),
+        ))
     }
 
     fn error_code(&self, body: &str) -> Option<String> {
@@ -47,5 +57,27 @@ impl Dialect for AnthropicMessages {
 
     fn request_id(&self, headers: &Headers) -> Option<String> {
         errors::request_id(headers)
+    }
+
+    fn encode_after_refusal(
+        &self,
+        request: &ClientRequest,
+        history: &RenderedHistory,
+        refusal: &ErrorInfo,
+    ) -> Option<Result<EncodedRequest, ClientError>> {
+        if request.compaction_instructions().is_some() || !is_native_block_refusal(refusal) {
+            return None;
+        }
+        let first = encode::encode(
+            &self.settings,
+            request,
+            history,
+            CompactionForm::NativeWhenFit,
+        )
+        .ok()?;
+        first.carries_native_block.then(|| {
+            encode::encode(&self.settings, request, history, CompactionForm::TextOnly)
+                .map(|encoded| encoded.request)
+        })
     }
 }
