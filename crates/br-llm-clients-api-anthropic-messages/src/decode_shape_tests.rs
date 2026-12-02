@@ -1,10 +1,14 @@
 use br_llm_clients_common_call::{Payload, PayloadDecoder};
 use serde_json::{Value, json};
 
+use crate::MessagesOptions;
 use crate::test_decode::*;
+use crate::test_fixtures::dialect_options;
 use crate::test_recordings::RECORDINGS;
 use crate::test_streams::*;
 use crate::test_streams_constructed::*;
+use br_llm_clients_common_call::Dialect;
+use br_llm_clients_core::OutputMode;
 
 const EVENT_TYPES: [&str; 8] = [
     "message_start",
@@ -121,7 +125,9 @@ fn given_every_documented_stream_when_cut_at_every_frame_boundary_then_every_pay
         let all = payloads(stream);
         assert!(!all.is_empty(), "{name}");
         for cut in 0..=all.len() {
-            let mut decoder = decoder(false);
+            let mut decoder =
+                dialect_options(MessagesOptions::new().with_native_compaction("anthropic"))
+                    .decoder(&OutputMode::Plain);
             for (position, payload) in all.iter().take(cut).cloned().enumerate() {
                 let result = decoder.payload(payload);
                 assert!(

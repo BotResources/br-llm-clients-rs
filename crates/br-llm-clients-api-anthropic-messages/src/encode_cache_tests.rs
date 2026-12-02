@@ -24,11 +24,21 @@ fn with_ttl(level: ReasoningLevel, cache: CacheRequirement, ttl: CacheTtl) -> An
     )
 }
 
+/// The body with every `cache_control` removed: the top-level one and the block-level ones.
 fn without_cache_control(mut body: Value) -> Value {
-    body.as_object_mut()
-        .expect("object")
-        .remove("cache_control");
+    strip(&mut body);
     body
+}
+
+fn strip(value: &mut Value) {
+    match value {
+        Value::Object(fields) => {
+            fields.remove("cache_control");
+            fields.values_mut().for_each(strip);
+        }
+        Value::Array(items) => items.iter_mut().for_each(strip),
+        _ => {}
+    }
 }
 
 #[test]

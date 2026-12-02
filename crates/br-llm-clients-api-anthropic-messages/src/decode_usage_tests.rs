@@ -3,6 +3,10 @@ use br_llm_messages::Usage;
 
 use crate::test_decode::*;
 
+fn usage_of(input: u64, output: u64) -> Usage {
+    usage(input, output)
+}
+
 #[test]
 fn given_input_and_output_in_message_start_when_decoded_then_one_usage_is_given() {
     let (_, events) = start_with(r#"{"input_tokens":10,"output_tokens":2}"#);
@@ -218,5 +222,58 @@ fn given_a_stream_with_no_usage_when_decoded_then_no_usage_event_is_given() {
         !events
             .iter()
             .any(|event| matches!(event, ProviderEvent::Usage(_)))
+    );
+}
+
+// The shape of the documentation (on-demand compaction): the top-level fields are zero, the
+// work is in the `compaction` entry of `usage.iterations`.
+#[test]
+fn given_a_native_compaction_whose_top_level_usage_is_zero_when_decoded_then_the_usage_is_the_compaction_iteration()
+ {
+    let (mut session, _) = start_with(r#"{"input_tokens":0,"output_tokens":0}"#);
+    let usage = only_usage(delta_usage(
+        &mut session,
+        r#"{"input_tokens":0,"output_tokens":0,"iterations":[{"type":"compaction","input_tokens":144,"cache_read_input_tokens":4300,"cache_creation_input_tokens":20,"output_tokens":276}]}"#,
+    ));
+    assert_eq!(
+        usage,
+        usage_of(4464, 276)
+            .with_cache_read_input_tokens(4300)
+            .with_cache_creation_input_tokens(20)
+    );
+}
+
+// Compaction then a reply in one call: the top-level fields hold the reply (the `message`
+// iteration), so the call is the top level plus the compaction entry, never plus the message
+// entry a second time.
+#[test]
+fn given_a_compaction_then_a_reply_in_one_call_when_decoded_then_the_usage_is_the_reply_plus_the_compaction()
+ {
+    let (mut session, _) = start_with(r#"{"input_tokens":0,"output_tokens":0}"#);
+    let usage = only_usage(delta_usage(
+        &mut session,
+        r#"{"input_tokens":3000,"cache_read_input_tokens":20000,"cache_creation_input_tokens":0,"output_tokens":1000,"iterations":[{"type":"compaction","input_tokens":30000,"cache_read_input_tokens":150000,"output_tokens":3500},{"type":"message","input_tokens":3000,"cache_read_input_tokens":20000,"cache_creation_input_tokens":0,"output_tokens":1000}]}"#,
+    ));
+    assert_eq!(
+        usage,
+        usage_of(203000, 4500)
+            .with_cache_read_input_tokens(170000)
+            .with_cache_creation_input_tokens(0)
+    );
+}
+
+#[test]
+fn given_iterations_with_no_compaction_entry_when_decoded_then_the_usage_is_the_top_level() {
+    let (_, events) = start_with(
+        r#"{"input_tokens":10,"output_tokens":2,"iterations":[{"type":"message","input_tokens":10,"output_tokens":2}]}"#,
+    );
+    assert_eq!(only_usage(events), usage_of(10, 2));
+}
+
+#[test]
+fn given_iterations_that_are_not_an_array_when_decoded_then_the_payload_is_refused() {
+    let mut session = Session::plain();
+    session.rejected(
+        r#"{"type":"message_start","message":{"usage":{"input_tokens":1,"iterations":{}}}}"#,
     );
 }

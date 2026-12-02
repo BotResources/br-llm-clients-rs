@@ -9,6 +9,107 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.5.0
+
+Opens the line 0.5 (Libraries registry: minor 0.5 of
+`br-llm-clients-api-anthropic-messages`): the native compaction of the API and the ban on tool
+calls. With the default options, for a request with no Compaction entry, no ban on tool calls
+and no instructions for a native compaction, the members, their order and their values in the
+body, the headers, the decoder, the error tables and the Helm chart are as in 0.4.1 when the
+cache is not required. When the cache is required, the body changes (see Changed): besides the
+top-level automatic `cache_control`, it carries block markers, one that closes the tools and the
+system prompt and one before a closing user text.
+
+### Added
+
+- `MessagesOptions::with_native_compaction(platform)`. A provider library sets it with its
+  `PROVIDER_NAME`, only for a model that declares `compaction`. With it, the dialect:
+  - sends a request built with `with_compaction` with the member
+    `compaction: {"type":"summarize","instructions":…}`, every other member unchanged;
+  - reads a `compaction` block of the reply into one `ProviderEvent::Compaction` at its
+    `content_block_stop`: the `content` as the summary, character for character, the
+    `signature` as replay material in the format `br-llm-clients-api-anthropic-messages/compaction`;
+    a blank summary gives no block, a block with no signature has no replay material;
+  - sends a stored Compaction entry as the native block `{"type":"compaction","content","signature"}`
+    when the part is the first of the rendering, its replay material is text in the compaction
+    format and its producer names the platform of the options. The block opens an assistant
+    message, or heads the next assistant message when its own user message holds nothing else.
+- The usage of a call that runs a compaction is the whole work of the call: the top-level counts
+  of the API (which hold the other iterations, the reply, and are zero when the only work is the
+  compaction) plus the counts of every `compaction` entry of `usage.iterations` (input, cache
+  read, cache write, output). The input count keeps the rule of the core: input, cache read and
+  cache write together. A `message` entry is not added again. The raw usage keeps the
+  `iterations` array as the API sent it. Before this, the report of a native compaction held a
+  usage of zeros. Thinking tokens come from the top level only.
+- The compaction header `anthropic-beta: compact-2026-09-04` on a request for a native
+  compaction and on a request that holds a native block, and on no other request.
+- `encode_after_refusal`: after a 400 whose `error.details.error_code` is
+  `compaction_signature_invalid` or `compaction_content_mismatch`, for a request that held a
+  native block and asks for no native compaction, the same request in the text form (no native
+  block, no compaction header). `run` of `br-llm-clients-common-call` sends it once.
+- `ToolBanParameter` (`Sent`, the default, or `Omitted`) and
+  `MessagesOptions::with_tool_ban_parameter`. For a request built with
+  `with_tool_calls_forbidden` that declares at least one tool, the body holds
+  `tool_choice: {"type":"none"}`; not with `Omitted`, and not when the extra body holds `tool_choice`.
+
+### Changed
+
+- Builds on `br-llm-clients-core` 0.6, `br-llm-clients-common-call` 0.4 and `br-llm-messages` 2.2.
+- A Compaction entry that does not go in its native form is sent as user text, the text of
+  `compaction_text` of the core (a fixed sentence, then the summary between
+  `<conversation_summary>` tags; the sentence is provisional until a live comparison). The native
+  block keeps the bare summary. It is never a reason to refuse.
+- Without the native compaction option, a request for a native compaction is refused with
+  `CompactionNotSupported`, and a `compaction` block in a reply is a `PayloadError`, as in 0.4.1.
+- The extra body refuses one more member, `compaction`.
+- The `Debug` of the options shows the platform of the native compaction and the `ToolBanParameter`.
+- With the cache required, when the last message is a user message that ends with a text block,
+  the nearest block before that text that takes `cache_control` (text that is not empty, image,
+  document, tool use, tool result) gets an explicit breakpoint with the same lifetime as the
+  top-level one. That is where the automatic breakpoint of the previous request sat when the
+  request is the previous one plus a closing user text (a summary request), so the shared prefix
+  is read at a breakpoint and not only through the lookback of the automatic one. A request uses
+  at most two of the four breakpoints. Thinking, redacted thinking and compaction blocks are
+  passed over. A request that ends with tool results, or that holds one user text only, is sent as
+  before.
+- With the cache required, the system prompt is sent as one text block that carries an explicit
+  breakpoint with the top-level lifetime, so the system prompt and the tools are read on every
+  call, also after a compaction changes the start of the messages. With no system prompt, the
+  last tool definition carries it. Without the cache, the system prompt stays a plain string. A
+  request uses at most three of the four breakpoints.
+- The body keeps the fixed order of 0.4.1: `tools`, `system`, the other members by name (byte
+  order: `anthropic_version`, `cache_control`, `compaction`, `max_tokens`, `model`,
+  `output_config`, `stream`, `thinking`, `tool_choice`, and the members of the extra body among
+  them), then `messages`; the members of every object inside are written by name. The new members
+  `compaction` and `tool_choice` take their place by name. The native compaction request and the
+  text form sent after a refusal use the same order. Verified live with this encoder on
+  2026-12-02 (`claude-opus-5-5`, example `live_cache_matrix`): the first-party API reads on 68 of
+  68 calls of the matrix; the Vertex global endpoint reads at every step of the tool loop, of the
+  text rounds, of the control with the same system and tools and another user message, and of the
+  repeat control, and the calls after a native compaction of a history that ends with a reply
+  read. Tests on the raw bytes (`encode_order_tests`, `encode_loop_prefix_tests`) fail if the
+  order changes.
+- A compaction request (`with_compaction`) may end with an assistant message: the API generates no
+  reply after the messages, so the prefill refusal does not apply (on-demand compaction page). A
+  request for a reply that ends with an assistant message is still refused.
+
+### Not verified
+
+- The stream shape of the native block (the fixture follows the documentation, read on
+  2026-11-27), the place of the two refusal codes in the body of a 400 on a streamed request,
+  and a request with the native block at the head of an assistant message that has other
+  blocks. Each needs a recorded real call.
+- The cache form. Measured on Vertex (`claude-opus-5-5`, 2026-12-02): a text summary request sent
+  5 s or 30 s after its step reads the whole step prefix in 12 of 12 pairs with the form this
+  version sends (top-level automatic `cache_control` and block markers), with or without the ban
+  on tool calls, and in 6 of 6 with the top-level member alone; with block markers alone it reads
+  0 in 4 of 4. This version keeps both: the top-level member reads the messages, the marker after
+  the system or the tools keeps that part readable after a change of the messages.
+- On the global endpoint of one host (Vertex), calls sent seconds apart around repeated summaries
+  were seen to miss an entry with a matching prefix (`claude-sonnet-5-5`: 5 of 27 calls, all in
+  one run that compacted six times in a row; the five runs with one compaction read 15 of 15).
+  The cause is not known. Bedrock is not measured.
+
 ## 0.4.1
 
 ### Fixed
