@@ -31,7 +31,7 @@ fn native_block() -> Value {
 }
 
 fn text_form() -> Value {
-    json!({"type": "text", "text": SUMMARY})
+    json!({"type": "text", "text": summary_text()})
 }
 
 #[test]
@@ -179,4 +179,14 @@ fn given_a_request_without_compaction_when_encoded_with_the_platform_then_the_bo
         headers_of(&native("anthropic"), &request),
         headers_of(&dialect(), &request)
     );
+}
+
+#[test]
+fn given_an_entry_in_the_text_form_when_encoded_then_the_summary_is_framed_and_the_native_block_is_not()
+ {
+    let text = summary_text();
+    assert!(text.contains("<conversation_summary>"), "{text}");
+    assert!(text.ends_with("</conversation_summary>"), "{text}");
+    assert_ne!(text, SUMMARY);
+    assert_eq!(native_block()["content"], json!(SUMMARY));
 }

@@ -57,7 +57,9 @@ user text.
 
 - Builds on `br-llm-clients-core` 0.6, `br-llm-clients-common-call` 0.4 and `br-llm-messages` 2.2.
 - A Compaction entry that does not go in its native form is sent as user text, the text of
-  `compaction_text` of the core. It is never a reason to refuse.
+  `compaction_text` of the core (a fixed sentence, then the summary between
+  `<conversation_summary>` tags; the sentence is provisional until a live comparison). The native
+  block keeps the bare summary. It is never a reason to refuse.
 - Without the native compaction option, a request for a native compaction is refused with
   `CompactionNotSupported`, and a `compaction` block in a reply is a `PayloadError`, as in 0.4.0.
 - The extra body refuses one more member, `compaction`.

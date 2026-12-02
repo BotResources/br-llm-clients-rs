@@ -4,7 +4,7 @@ use br_llm_messages::PlainText;
 use serde_json::{Value, json};
 
 use crate::test_call::call_with;
-use crate::test_compaction::{SUMMARY, checkpoint, native_entry};
+use crate::test_compaction::{checkpoint, native_entry, summary_text};
 use crate::test_fixtures::{dialect_options, request, user};
 use crate::test_server::http;
 use crate::test_streams::BASIC;
@@ -62,7 +62,7 @@ fn given_a_native_block_refused_with_either_code_when_asked_after_the_refusal_th
         assert_eq!(
             resend["messages"],
             json!([{"role": "user", "content": [
-                {"type": "text", "text": SUMMARY},
+                {"type": "text", "text": summary_text()},
                 {"type": "text", "text": "go on"},
             ]}])
         );
@@ -139,7 +139,7 @@ async fn given_a_refused_native_block_when_run_then_the_text_form_is_sent_once_a
     );
     assert_eq!(
         json_body(&called.received[1].body)["messages"][0]["content"][0],
-        json!({"type": "text", "text": SUMMARY})
+        json!({"type": "text", "text": summary_text()})
     );
 }
 

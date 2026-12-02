@@ -18,6 +18,11 @@ pub(crate) fn producer(platform: &str) -> CompactionProducer {
     CompactionProducer::new(platform, "claude-haiku-5-5").expect("a producer")
 }
 
+/// The text form of the entries of these tests, as core writes it.
+pub(crate) fn summary_text() -> String {
+    br_llm_clients_core::compaction_text(&entry(None, None))
+}
+
 pub(crate) fn native_entry(platform: &str) -> Compaction {
     entry(Some(native_replay()), Some(producer(platform)))
 }
