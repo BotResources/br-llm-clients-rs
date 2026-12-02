@@ -29,6 +29,8 @@ mod session_id;
 #[cfg(test)]
 mod endpoint_tests;
 #[cfg(test)]
+mod messages_route_tests;
+#[cfg(test)]
 mod session_id_tests;
 #[cfg(test)]
 mod session_tests;
