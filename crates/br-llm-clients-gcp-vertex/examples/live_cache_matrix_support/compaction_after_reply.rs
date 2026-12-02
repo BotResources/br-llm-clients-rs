@@ -1,5 +1,5 @@
-use br_llm_clients_core::{Client, OutputMode};
-use br_llm_clients_gcp_vertex::{PROVIDER_NAME, VertexClient};
+use br_llm_clients_common_call::ObservedClient;
+use br_llm_clients_core::OutputMode;
 use br_llm_messages::{Compaction, CompactionProducer, ContentBlock, EntryId, PlainText, Uuid};
 
 use crate::client_call::{Sender, client_call};
@@ -21,7 +21,11 @@ const SECOND_FOLLOW_UP: &str = "Which entity holds the others? Answer in one sen
 // The history of the compaction request ends with the assistant reply (the form of 6b7e8b8).
 // The system prompt is long, so the calls after the compaction can read the prefix of the
 // system and the tools that the compaction call wrote.
-pub async fn run(client: &VertexClient, table: &mut Table) -> Result<(), String> {
+pub async fn run(
+    client: &dyn ObservedClient,
+    provider: &str,
+    table: &mut Table,
+) -> Result<(), String> {
     let system = format!(
         "Run compaction {}. Use get_weather only for the weather.\n{}",
         Uuid::now_v7(),
@@ -68,8 +72,7 @@ pub async fn run(client: &VertexClient, table: &mut Table) -> Result<(), String>
     let mut entry = Compaction::new(EntryId::mint(), thread.agent(), block.summary(), covered)
         .map_err(fail)?
         .with_producer(
-            CompactionProducer::new(PROVIDER_NAME, client.settings().model().as_str())
-                .map_err(fail)?,
+            CompactionProducer::new(provider, client.settings().model().as_str()).map_err(fail)?,
         );
     if let Some(replay) = block.replay() {
         entry = entry.with_replay(replay.clone());

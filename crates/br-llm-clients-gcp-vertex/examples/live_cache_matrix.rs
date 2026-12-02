@@ -52,16 +52,13 @@
 //!    the first bytes of its body.
 //!
 //! The note of a loop row gives the first member of the body as sent.
+//!
+//! The groups are shared with the example `live_cache_matrix` of `br-llm-clients-anthropic`,
+//! which sends the same requests to the first-party API: the files of
+//! `live_cache_matrix_support/` are provider-neutral, except `setup.rs` and `google_token.rs`.
 
 use std::fmt::Display;
 use std::process::ExitCode;
-use std::time::Duration;
-
-use br_llm_clients_common_http::HttpConfig;
-use br_llm_clients_gcp_vertex::HttpClient;
-use client_call::Sender;
-use form::{Form, Marks, Order};
-use tool_loop::LoopRun;
 
 #[path = "live_cache_matrix_support/bytes.rs"]
 mod bytes;
@@ -77,6 +74,10 @@ mod form;
 mod google_token;
 #[path = "live_cache_matrix_support/lag.rs"]
 mod lag;
+#[path = "live_cache_matrix_support/matrix.rs"]
+mod matrix;
+#[path = "live_cache_matrix_support/provider.rs"]
+mod provider;
 #[path = "live_cache_matrix_support/quiet.rs"]
 mod quiet;
 #[path = "live_cache_matrix_support/row.rs"]
@@ -95,44 +96,6 @@ mod thread;
 mod tool_loop;
 #[path = "live_cache_matrix_support/weather.rs"]
 mod weather;
-
-const LOOP_PAUSE: Duration = Duration::from_secs(10);
-
-// The tool loop sent with a reshaped body, one group each (see the head of the file).
-const FORM_LOOPS: [(&str, Form); 4] = [
-    (
-        "loop_tail",
-        Form {
-            marks: Marks::Tail,
-            closing: form::Closing::Merged,
-            order: Order::Sorted,
-        },
-    ),
-    (
-        "loop_prevtail",
-        Form {
-            marks: Marks::PrevTail,
-            closing: form::Closing::Merged,
-            order: Order::Sorted,
-        },
-    ),
-    (
-        "loop_tail_only",
-        Form {
-            marks: Marks::Explicit,
-            closing: form::Closing::Merged,
-            order: Order::Sorted,
-        },
-    ),
-    (
-        "loop_ordered",
-        Form {
-            marks: Marks::Both,
-            closing: form::Closing::Merged,
-            order: Order::PromptFirst,
-        },
-    ),
-];
 
 pub(crate) fn fail(error: impl Display) -> String {
     error.to_string()
@@ -156,90 +119,11 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match runtime.block_on(run(setup)) {
+    match runtime.block_on(matrix::run(&setup)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(reason) => {
             eprintln!("live cache matrix stopped: {reason}");
             ExitCode::FAILURE
         }
     }
-}
-
-async fn run(setup: setup::Setup) -> Result<(), String> {
-    let http = HttpClient::new(
-        HttpConfig::new(
-            Duration::from_secs(10),
-            Duration::from_secs(180),
-            Duration::from_secs(180),
-        )
-        .with_total_timeout(Duration::from_secs(600)),
-    )
-    .map_err(fail)?;
-    println!("model {}, location {}", setup.model(), setup.location());
-    let mut table = row::Table::default();
-    if setup.runs("summary") {
-        summary_pairs::run(&setup, &http, &mut table).await?;
-    }
-    if setup.runs("compaction") {
-        compaction_after_reply::run(&setup.client(&http)?, &mut table).await?;
-    }
-    if setup.runs("lag") {
-        lag::run(&setup.client(&http)?, &mut table).await?;
-    }
-    if setup.runs("loop") {
-        let client = setup.client(&http)?;
-        let dialect = setup.dialect()?;
-        for pause in [Duration::ZERO, LOOP_PAUSE] {
-            let how = LoopRun {
-                group: "loop",
-                pause,
-                repeat: false,
-            };
-            tool_loop::run(Sender::Client(&client), &dialect, how, &mut table).await?;
-        }
-    }
-    if setup.runs("loop_replay") {
-        let how = LoopRun {
-            group: "loop_replay",
-            pause: Duration::ZERO,
-            repeat: true,
-        };
-        let client = setup.client(&http)?;
-        tool_loop::run(Sender::Client(&client), &setup.dialect()?, how, &mut table).await?;
-    }
-    if setup.runs("loop_text") {
-        let client = setup.client(&http)?;
-        let sender = Sender::Client(&client);
-        text_loop::run(sender, "loop_text", &setup.dialect()?, &mut table).await?;
-    }
-    if setup.runs("loop_sysonly") {
-        let client = setup.client(&http)?;
-        let sender = Sender::Client(&client);
-        system_only::run(sender, "loop_sysonly", &setup.dialect()?, &mut table).await?;
-    }
-    for (group, form) in FORM_LOOPS {
-        if setup.runs(group) {
-            let spec = setup.form_spec(form, &http)?;
-            let how = LoopRun {
-                group,
-                pause: Duration::ZERO,
-                repeat: false,
-            };
-            let dialect = setup.form_dialect(form)?;
-            tool_loop::run(Sender::Spec(&spec), &dialect, how, &mut table).await?;
-        }
-    }
-    let prompt_first = Form::new(Marks::Both, Order::PromptFirst);
-    if setup.runs("text_ordered") {
-        let spec = setup.form_spec(prompt_first, &http)?;
-        let dialect = setup.form_dialect(prompt_first)?;
-        text_loop::run(Sender::Spec(&spec), "text_ordered", &dialect, &mut table).await?;
-    }
-    if setup.runs("sysonly_ordered") {
-        let spec = setup.form_spec(prompt_first, &http)?;
-        let dialect = setup.form_dialect(prompt_first)?;
-        system_only::run(Sender::Spec(&spec), "sysonly_ordered", &dialect, &mut table).await?;
-    }
-    table.print();
-    Ok(())
 }

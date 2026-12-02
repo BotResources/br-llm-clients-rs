@@ -1,6 +1,5 @@
 use br_llm_clients_common_call::{CallSpec, ObservedClient, RawUsageCell, run_observed};
 use br_llm_clients_core::{CallOutcome, ClientRequest};
-use br_llm_clients_gcp_vertex::VertexClient;
 
 use crate::quiet::Quiet;
 use crate::row::Table;
@@ -9,7 +8,7 @@ use crate::row::Table;
 /// dialect reshapes the body (see `form`).
 #[derive(Clone, Copy)]
 pub enum Sender<'a> {
-    Client(&'a VertexClient),
+    Client(&'a dyn ObservedClient),
     Spec(&'a CallSpec),
 }
 

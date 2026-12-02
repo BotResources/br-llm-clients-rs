@@ -20,6 +20,10 @@ one that closes the tools and the system prompt, one before a closing user text.
 
 ### Added
 
+- Example `live_cache_matrix` (live, billed, key from the environment only): the cache matrix of
+  `br-llm-clients-gcp-vertex` (same groups, same columns) on the first-party API, as the control
+  of the same bytes on another host. It includes the group code of that example by path; only its
+  setup is of this crate. How to run it is in the head of the file.
 - Cache options of the settings: `new` reads the section `PROVIDER_NAME` of
   `ClientSettings::cache_options()`. Its only member is `messages`, read as the cache options of the
   Messages API. When the section is there, it wins over the cache of the config (the environment

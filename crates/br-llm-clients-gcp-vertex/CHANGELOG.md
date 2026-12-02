@@ -43,7 +43,9 @@ one that closes the tools and the system prompt, one before a closing user text.
 - Example `live_cache_matrix` (live, billed, credentials from the environment only): prints the
   input, cache write and cache read tokens and the request id of each call for the text summary
   pair in several cache forms, a native compaction of a history that ends with an assistant reply
-  and the calls after it, and a tool loop of 3 steps. How to run it is in the head of the file.
+  and the calls after it, a tool loop of 3 steps and its control groups. How to run it is in the
+  head of the file. Its group code is provider-neutral and shared, by path, with the same example
+  of `br-llm-clients-anthropic`.
 - `VertexClient` implements `Client::capabilities`: it gives the declaration of its model.
 - The `CallSpec` carries `PROVIDER_NAME` (`with_provider`), so every call report names this
   provider, on success and on failure.

@@ -1,7 +1,7 @@
 use std::time::Duration;
 
+use br_llm_clients_common_call::ObservedClient;
 use br_llm_clients_core::OutputMode;
-use br_llm_clients_gcp_vertex::VertexClient;
 use br_llm_messages::Uuid;
 
 use crate::client_call::{Sender, client_call};
@@ -17,7 +17,7 @@ const QUESTION: &str = "Which recipe has the most steps? Answer in one sentence.
 // The control for the age of a cache entry: the same request twice, with a pause between them,
 // and a fresh nonce for each pause so that no other entry can be read. The second call sends the
 // same bytes as the first, so a read of 0 can only come from the provider.
-pub async fn run(client: &VertexClient, table: &mut Table) -> Result<(), String> {
+pub async fn run(client: &dyn ObservedClient, table: &mut Table) -> Result<(), String> {
     for pause in PAUSES {
         let system = format!(
             "Run lag {}. Answer from the notes.\n{}",

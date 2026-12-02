@@ -52,7 +52,7 @@ pub struct Form {
 }
 
 impl Form {
-    pub fn new(marks: Marks, order: Order) -> Self {
+    pub const fn new(marks: Marks, order: Order) -> Self {
         Self {
             marks,
             closing: Closing::Merged,

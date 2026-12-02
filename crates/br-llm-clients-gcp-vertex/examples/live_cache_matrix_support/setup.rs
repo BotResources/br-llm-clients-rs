@@ -4,7 +4,7 @@ use br_llm_clients_api_anthropic_messages::{
     AnthropicMessages, MessagesOptions, ModelPlacement, VersionPlacement,
 };
 use br_llm_clients_common_auth::{TokenAuthorizer, TokenCache};
-use br_llm_clients_common_call::{CallSpec, Endpoint};
+use br_llm_clients_common_call::{CallSpec, Endpoint, ObservedClient};
 use br_llm_clients_core::{CacheRequirement, ClientSettings, MaxOutputTokens, ReasoningLevel};
 use br_llm_clients_gcp_vertex::{
     HttpClient, PROVIDER_NAME, ServiceAccountKey, VertexCache, VertexClient, VertexConfig,
@@ -13,14 +13,14 @@ use br_llm_clients_gcp_vertex::{
 use br_llm_messages::ModelName;
 
 use crate::fail;
-use crate::form::{Form, FormDialect};
+use crate::form::Form;
 use crate::google_token::{GoogleKey, GoogleTokenSource};
+use crate::provider::{Provider, form_dialect};
 
 const PROJECT: &str = "VERTEX_AI_PROJECT_ID";
 const LOCATION: &str = "VERTEX_AI_LOCATION";
 const MODEL: &str = "VERTEX_AI_MODEL";
 const CREDENTIALS_FILE: &str = "VERTEX_AI_CREDENTIALS_FILE";
-const GROUPS: &str = "MATRIX_GROUPS";
 const DEFAULT_MODEL: &str = "claude-opus-5-5";
 const ALWAYS_THINKING: [&str; 3] = ["claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5"];
 const MAX_OUTPUT_TOKENS: u32 = 2048;
@@ -33,56 +33,44 @@ pub struct Setup {
     location: String,
     key: ServiceAccountKey,
     google_key: Arc<GoogleKey>,
-    groups: Option<Vec<String>>,
 }
 
-impl Setup {
-    pub fn model(&self) -> &str {
-        &self.model
+impl Provider for Setup {
+    fn name(&self) -> &'static str {
+        PROVIDER_NAME
     }
 
-    pub fn location(&self) -> &str {
-        &self.location
+    fn describe(&self) -> String {
+        format!("model {}, location {}", self.model, self.location)
     }
 
-    pub fn runs(&self, group: &str) -> bool {
-        self.groups
-            .as_ref()
-            .is_none_or(|groups| groups.iter().any(|name| name == group))
-    }
-
-    /// The client as the platform builds it: cache required, lifetime of the configuration.
-    pub fn client(&self, http: &HttpClient) -> Result<VertexClient, String> {
-        self.client_with(http, self.settings()?)
-    }
-
-    fn client_with(
-        &self,
-        http: &HttpClient,
-        settings: ClientSettings,
-    ) -> Result<VertexClient, String> {
+    fn client(&self, http: &HttpClient) -> Result<Box<dyn ObservedClient>, String> {
         let config = VertexConfig::new(
             self.project.clone(),
             self.location.clone(),
             VertexCredential::ServiceAccount(self.key.clone()),
         )
         .with_cache(VertexCache::default());
-        VertexClient::new(settings, config, http.clone()).map_err(fail)
+        let client = VertexClient::new(self.settings()?, config, http.clone()).map_err(fail)?;
+        Ok(Box::new(client))
     }
 
-    /// A call spec that sends what the dialect encodes, reshaped by `form`.
-    /// The dialect of the client, with its body reshaped to `form`.
-    pub fn form_dialect(&self, form: Form) -> Result<FormDialect, String> {
-        Ok(FormDialect::new(Arc::new(self.dialect()?), form))
+    // The dialect as the client builds it for a model with no native compaction: the bytes of
+    // a request with no compaction are the ones the client sends.
+    fn dialect(&self) -> Result<AnthropicMessages, String> {
+        Ok(AnthropicMessages::with_options(
+            &self.settings()?,
+            self.options(),
+        ))
     }
 
-    pub fn form_spec(&self, form: Form, http: &HttpClient) -> Result<CallSpec, String> {
+    fn form_spec(&self, form: Form, http: &HttpClient) -> Result<CallSpec, String> {
         let source = GoogleTokenSource::new(Arc::clone(&self.google_key), http.clone())?;
         let cache = TokenCache::new(Arc::new(source));
         let secrets = cache.secrets();
         let authorizer = TokenAuthorizer::bearer(cache);
         Ok(CallSpec::new(
-            Arc::new(self.form_dialect(form)?),
+            Arc::new(form_dialect(self, form)?),
             self.endpoint()?,
             Arc::new(authorizer),
             http.clone(),
@@ -90,16 +78,9 @@ impl Setup {
         .with_secrets(secrets)
         .with_provider(PROVIDER_NAME))
     }
+}
 
-    /// The dialect as the client builds it for a model with no native compaction: the bytes
-    /// of a request with no compaction are the ones the client sends.
-    pub fn dialect(&self) -> Result<AnthropicMessages, String> {
-        Ok(AnthropicMessages::with_options(
-            &self.settings()?,
-            self.options(),
-        ))
-    }
-
+impl Setup {
     fn options(&self) -> MessagesOptions {
         MessagesOptions::new()
             .with_model_placement(ModelPlacement::Omitted)
@@ -141,19 +122,12 @@ pub fn setup() -> Result<Setup, String> {
         format!("the file named by {CREDENTIALS_FILE} is not a usable service account key: {error}")
     })?;
     let google_key = Arc::new(GoogleKey::from_json(&text)?);
-    let groups = optional(GROUPS).map(|list| {
-        list.split(',')
-            .map(|name| name.trim().to_owned())
-            .filter(|name| !name.is_empty())
-            .collect()
-    });
     Ok(Setup {
         model,
         project,
         location,
         key,
         google_key,
-        groups,
     })
 }
 

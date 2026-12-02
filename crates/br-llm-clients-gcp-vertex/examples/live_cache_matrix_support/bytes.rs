@@ -1,6 +1,8 @@
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
+
 use br_llm_clients_common_call::{Dialect, Value};
 use br_llm_clients_core::{ClientRequest, render_history};
-use ring::digest::{SHA256, digest};
 
 // Everything that comes before the messages in the cache prefix, or that changes the cache key.
 const PREFIX_MEMBERS: [&str; 5] = [
@@ -27,11 +29,9 @@ pub fn describe(dialect: &dyn Dialect, request: &ClientRequest) -> String {
         .iter()
         .map(|member| body.get(*member).map_or_else(String::new, Value::to_string))
         .collect();
-    let hash = digest(&SHA256, prefix.as_bytes());
-    let short: String = hash.as_ref()[..4]
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let mut hasher = DefaultHasher::new();
+    prefix.hash(&mut hasher);
+    let short = format!("{:08x}", hasher.finish() >> 32);
     let mut markers = Vec::new();
     find_markers(&body, "", &mut markers);
     let beta: Vec<&str> = encoded

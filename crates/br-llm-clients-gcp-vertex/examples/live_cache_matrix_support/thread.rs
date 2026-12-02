@@ -23,7 +23,7 @@ impl Thread {
             conversation: ConversationId::mint(),
             agent: AgentId::from_uuid(Uuid::now_v7()).map_err(fail)?,
             human: HumanId::from_uuid(Uuid::now_v7()).map_err(fail)?,
-            author: Author::new("vertex-matrix").map_err(fail)?,
+            author: Author::new("cache-matrix").map_err(fail)?,
             earlier: Vec::new(),
             reply: None,
             reply_turn: TurnId::mint(),

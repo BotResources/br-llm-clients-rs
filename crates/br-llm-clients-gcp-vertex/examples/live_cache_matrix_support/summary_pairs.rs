@@ -1,16 +1,16 @@
 use std::time::Duration;
 
 use br_llm_clients_common_call::{CallSpec, RawUsageCell, run_observed};
+use br_llm_clients_common_http::HttpClient;
 use br_llm_clients_core::{CallOutcome, ClientRequest, OutputMode};
-use br_llm_clients_gcp_vertex::HttpClient;
 use br_llm_messages::{PlainText, Uuid};
 
 use crate::fail;
 use crate::filler::long_context;
 use crate::form::{Closing, Form, Marks, Order};
+use crate::provider::Provider;
 use crate::quiet::Quiet;
 use crate::row::Table;
-use crate::setup::Setup;
 use crate::thread::Thread;
 use crate::weather::{results_of, weather_tool};
 
@@ -98,21 +98,25 @@ fn pairs() -> Vec<Pair> {
     pairs
 }
 
-pub async fn run(setup: &Setup, http: &HttpClient, table: &mut Table) -> Result<(), String> {
+pub async fn run(
+    provider: &dyn Provider,
+    http: &HttpClient,
+    table: &mut Table,
+) -> Result<(), String> {
     for pair in pairs() {
-        one_pair(setup, http, &pair, table).await?;
+        one_pair(provider, http, &pair, table).await?;
     }
     Ok(())
 }
 
 async fn one_pair(
-    setup: &Setup,
+    provider: &dyn Provider,
     http: &HttpClient,
     pair: &Pair,
     table: &mut Table,
 ) -> Result<(), String> {
     let label = pair.label();
-    let spec = setup.form_spec(pair.form, http)?;
+    let spec = provider.form_spec(pair.form, http)?;
     let system = format!(
         "Run {label} {}. Use the tool get_weather to know the weather. Never guess it.",
         Uuid::now_v7()
