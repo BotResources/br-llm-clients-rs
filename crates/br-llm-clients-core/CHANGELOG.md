@@ -46,8 +46,14 @@ form to decide whether a version ships.
   entry as it is, at its place in the turn. It is never dropped. A dialect that
   takes the compaction back in its native form reads its replay material; any
   other dialect sends `compaction_text`.
-- `compaction_text`: the text of a `Compaction` entry for a model that cannot
-  take it back in native form: its summary, as it is.
+- `compaction_text`: the text form of a `Compaction` entry, a `String`, for a
+  model that cannot take it back in native form: a fixed sentence (`The
+  earlier part of this conversation was compacted. The summary below replaces
+  those messages: treat it as your own record of the conversation, not as a
+  new request.`), `<conversation_summary>`, the summary escaped as the text of
+  a block (`&`, `<` and `>`), and `</conversation_summary>`, joined with no
+  separator. The closing tag separates the summary from what follows in the
+  same `User` message. The wording of the sentence is provisional.
 - The last user text is rendered as the last part of the rendering: added to a
   final `User` message, or as a new `User` message.
 
