@@ -1,0 +1,53 @@
+use std::time::Duration;
+
+use br_llm_clients_common_call::ObservedClient;
+use br_llm_clients_core::OutputMode;
+use br_llm_messages::Uuid;
+
+use crate::client_call::client_call;
+use crate::filler::long_context;
+use crate::row::Table;
+use crate::thread::Thread;
+use crate::weather::{results_of, weather_tool};
+
+const MAX_STEPS: usize = 5;
+const TASK: &str = "Give me the weather in Paris, then in Lyon. Call get_weather for one \
+city per reply, never two calls in one reply, then answer in one sentence.";
+
+// A tool loop with a long system prompt: each step is a row, so the cached tokens of each step
+// show whether the prefix of the step before is read.
+pub async fn run(
+    group: &str,
+    client: &dyn ObservedClient,
+    pause: Duration,
+    table: &mut Table,
+) -> Result<(), String> {
+    let variant = format!("pause {}s", pause.as_secs());
+    let system = format!(
+        "Run loop {}. Use get_weather to know the weather. Never guess it.\n{}",
+        Uuid::now_v7(),
+        long_context("Recipe book")
+    );
+    let tools = vec![weather_tool()?];
+    let mut thread = Thread::new()?;
+    thread.say(TASK)?;
+    for step in 1..=MAX_STEPS {
+        if step > 1 {
+            std::thread::sleep(pause);
+        }
+        let request = thread.request(Some(&system), tools.clone(), OutputMode::Plain)?;
+        let label = format!("step {step}");
+        let outcome = client_call(client, &request, table, (group, &variant, &label), "").await;
+        let (_, result) = outcome.into_parts();
+        let Ok(response) = result else {
+            return Ok(());
+        };
+        let results = results_of(&response)?;
+        thread.record(response)?;
+        if results.is_empty() {
+            return Ok(());
+        }
+        thread.deliver(results)?;
+    }
+    Ok(())
+}

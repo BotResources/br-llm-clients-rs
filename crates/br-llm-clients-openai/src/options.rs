@@ -1,5 +1,5 @@
 use br_llm_clients_api_openai_responses::{
-    Map, Options, PromptCacheMode, ReasoningParameter, ReasoningSummary, ServiceTier, Value,
+    Map, Options, ReasoningParameter, ReasoningSummary, ResponsesCacheOptions, ServiceTier, Value,
 };
 
 use crate::build_error::OpenAiBuildError;
@@ -7,9 +7,8 @@ use crate::profile::ModelProfile;
 
 pub(crate) struct OptionInputs<'a> {
     pub(crate) profile: &'a ModelProfile,
-    pub(crate) prompt_cache_key: Option<String>,
+    pub(crate) cache: Option<ResponsesCacheOptions>,
     pub(crate) service_tier: Option<ServiceTier>,
-    pub(crate) cache_mode: Option<PromptCacheMode>,
     pub(crate) extra_body: Map<String, Value>,
 }
 
@@ -22,9 +21,11 @@ pub(crate) fn dialect_options(inputs: OptionInputs<'_>) -> Result<Options, OpenA
     let mut options = Options::default();
     options.reasoning_parameter = reasoning_parameter;
     options.reasoning_summary = reasoning_summary;
-    options.prompt_cache_key = inputs.prompt_cache_key;
+    if let Some(cache) = inputs.cache {
+        options.prompt_cache_key = cache.key().map(str::to_owned);
+        options.cache_mode = cache.mode();
+    }
     options.service_tier = inputs.service_tier;
-    options.cache_mode = inputs.cache_mode;
     options
         .with_extra_body(inputs.extra_body)
         .map_err(|error| OpenAiBuildError::InvalidExtraBody {

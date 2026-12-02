@@ -7,13 +7,14 @@ use br_llm_clients_common_call::{
 };
 use br_llm_clients_common_http::{Endpoint, HttpClient, Secret};
 use br_llm_clients_core::{
-    BoxFuture, CallOutcome, Capabilities, Client, ClientRequest, ClientSettings, DefaultIdSource,
-    IdSource, StreamSink,
+    BoxFuture, CallOutcome, Capabilities, CapabilitiesSpec, Client, ClientRequest, ClientSettings,
+    DefaultIdSource, IdSource, StreamSink,
 };
 
 use crate::PROVIDER_NAME;
 use crate::api_family::ApiFamily;
 use crate::build_error::LiteLlmBuildError;
+use crate::cache_section;
 use crate::call_options::LiteLlmCallOptions;
 use crate::call_outcome::LiteLlmCallOutcome;
 use crate::check_key::check_key;
@@ -46,6 +47,7 @@ impl Parts {
             Arc::clone(&self.authorizer),
             self.http.clone(),
         )
+        .with_provider(PROVIDER_NAME)
         .with_extra_headers(extra_headers)
         .with_secrets(self.secrets.clone())
         .with_id_source(Arc::clone(&self.ids))
@@ -107,10 +109,10 @@ impl LiteLlmClient {
         check_extra_headers(&extra_headers, &base)?;
         let observed = CallEndpoint::new(PROVIDER_NAME, dialect_name(&family), &base);
         let endpoint = route_endpoint(&base, &family)?;
-        let route = route_dialect(&settings, &family)?;
+        let route = route_dialect(&settings, &family, &cache_section::read(&settings)?)?;
         let parts = Parts {
             settings,
-            capabilities,
+            capabilities: without_compaction(&capabilities),
             route,
             endpoint,
             authorizer,
@@ -167,6 +169,10 @@ impl Client for LiteLlmClient {
     fn settings(&self) -> &ClientSettings {
         &self.parts.settings
     }
+
+    fn capabilities(&self) -> Capabilities {
+        self.parts.capabilities.clone()
+    }
 }
 
 impl ObservedClient for LiteLlmClient {
@@ -193,4 +199,11 @@ impl fmt::Debug for LiteLlmClient {
             .field("extra_headers", &self.parts.extra_headers.len())
             .finish_non_exhaustive()
     }
+}
+
+fn without_compaction(capabilities: &Capabilities) -> Capabilities {
+    Capabilities::normalized(CapabilitiesSpec {
+        compaction: false,
+        ..capabilities.spec().clone()
+    })
 }
