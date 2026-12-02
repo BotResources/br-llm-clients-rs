@@ -17,6 +17,7 @@ mod client;
 mod config;
 mod credential;
 mod hooks;
+mod settings_cache;
 
 pub const PROVIDER_NAME: &str = "anthropic";
 
@@ -27,4 +28,14 @@ pub use client::AnthropicClient;
 pub use config::AnthropicConfig;
 
 #[cfg(test)]
+mod capabilities_tests;
+#[cfg(test)]
 mod endpoint_tests;
+#[cfg(test)]
+mod settings_cache_tests;
+#[cfg(test)]
+mod test_server;
+#[cfg(test)]
+mod test_wire;
+#[cfg(test)]
+mod wire_tests;

@@ -8,7 +8,7 @@ use br_llm_clients_common_call::{
 };
 use br_llm_clients_common_http::ApiKeyAuthorizer;
 use br_llm_clients_core::{
-    BoxFuture, CallOutcome, Client, ClientRequest, ClientSettings, StreamSink,
+    BoxFuture, CallOutcome, Capabilities, Client, ClientRequest, ClientSettings, StreamSink,
 };
 
 use crate::PROVIDER_NAME;
@@ -19,6 +19,7 @@ use crate::credential::BedrockCredential;
 use crate::hooks::BedrockHooks;
 use crate::region;
 use crate::route::{base_of, messages_endpoint};
+use crate::settings_cache::cache_of;
 use crate::sigv4::Sigv4Authorizer;
 use crate::visible::is_visible;
 
@@ -29,6 +30,7 @@ pub struct BedrockClient {
     observed: CallEndpoint,
     spec: Arc<CallSpec>,
     settings: ClientSettings,
+    capabilities: Capabilities,
     region: String,
     base_override: bool,
 }
@@ -60,19 +62,22 @@ impl BedrockClient {
             CallEndpoint::new(PROVIDER_NAME, DIALECT_NAME, &base).with_region(region.clone());
         let endpoint = messages_endpoint(base)?;
         let authorization = authorization(credential, &region)?;
+        let cache = cache_of(&settings, cache)?;
+        let capabilities = capabilities::of_model(settings.model().as_str());
+        let options = MessagesOptions::new().with_cache_ttl(cache.messages().ttl());
+        let options = if capabilities.compaction() {
+            options.with_native_compaction(PROVIDER_NAME)
+        } else {
+            options
+        };
         let dialect = Layered::new(
-            Arc::new(AnthropicMessages::with_options(
-                &settings,
-                MessagesOptions::new().with_cache_ttl(cache.messages().ttl()),
-            )),
-            BedrockHooks::new(
-                capabilities::of_model(settings.model().as_str()),
-                settings.clone(),
-            ),
+            Arc::new(AnthropicMessages::with_options(&settings, options)),
+            BedrockHooks::new(capabilities.clone(), settings.clone()),
         );
         let spec = CallSpec::new(Arc::new(dialect), endpoint, authorization.authorizer, http)
             .with_secrets(authorization.secrets)
-            .with_secret_log(authorization.log);
+            .with_secret_log(authorization.log)
+            .with_provider(PROVIDER_NAME);
         let spec = match id_source {
             Some(ids) => spec.with_id_source(ids),
             None => spec,
@@ -80,6 +85,7 @@ impl BedrockClient {
         Ok(Self {
             spec: Arc::new(spec),
             settings,
+            capabilities,
             region,
             base_override,
             observed,
@@ -133,6 +139,10 @@ impl Client for BedrockClient {
 
     fn settings(&self) -> &ClientSettings {
         &self.settings
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        self.capabilities.clone()
     }
 }
 

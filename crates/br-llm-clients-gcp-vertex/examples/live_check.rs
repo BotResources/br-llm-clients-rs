@@ -9,6 +9,8 @@ use br_llm_clients_gcp_vertex::HttpClient;
 mod cache;
 #[path = "live_check_support/checks.rs"]
 mod checks;
+#[path = "live_check_support/compaction.rs"]
+mod compaction;
 #[path = "live_check_support/env.rs"]
 mod env;
 #[path = "live_check_support/observed.rs"]
@@ -19,6 +21,8 @@ mod report;
 mod sink;
 #[path = "live_check_support/thread.rs"]
 mod thread;
+#[path = "live_check_support/tool_ban.rs"]
+mod tool_ban;
 #[path = "live_check_support/tools.rs"]
 mod tools;
 
@@ -78,6 +82,14 @@ async fn run_checks(setup: env::Setup) -> Result<bool, String> {
         verdict(
             "cache of one hour, sent twice",
             cache::one_hour_twice(&one_hour).await,
+        ),
+        verdict(
+            "tool ban and cache read (g)",
+            tool_ban::tool_ban_cache_read(&one_hour).await,
+        ),
+        verdict(
+            "native compaction round trip (h)",
+            compaction::native_round_trip(&vertex, br_llm_clients_gcp_vertex::PROVIDER_NAME).await,
         ),
         verdict("error case", checks::missing_model(&missing).await),
     ];

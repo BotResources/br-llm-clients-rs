@@ -140,7 +140,7 @@ fn required(name: &str, description: &str, kind: ParameterKind) -> Result<Parame
     Ok(Parameter::new(name, description, true, kind)?)
 }
 
-fn weather_tool() -> Result<ToolSpec, Failure> {
+pub(crate) fn weather_tool() -> Result<ToolSpec, Failure> {
     let city = required("city", "the name of the city", ParameterKind::String)?;
     Ok(ToolSpec::new(
         ToolName::new("get_weather")?,

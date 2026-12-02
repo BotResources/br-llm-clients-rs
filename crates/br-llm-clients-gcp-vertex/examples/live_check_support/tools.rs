@@ -37,7 +37,7 @@ pub async fn tool_call(client: &VertexClient) -> Result<(), String> {
     Err(format!("no final reply after {MAX_ROUNDS} rounds"))
 }
 
-fn weather_tool() -> Result<ToolSpec, String> {
+pub fn weather_tool() -> Result<ToolSpec, String> {
     let name = ToolName::new("get_weather").map_err(fail)?;
     let city = Parameter::new("city", "The name of the city", true, ParameterKind::String)
         .map_err(fail)?;
