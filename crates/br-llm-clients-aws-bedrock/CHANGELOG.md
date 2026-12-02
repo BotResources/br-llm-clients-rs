@@ -18,7 +18,7 @@ section in the settings sends the same body members, values and headers as on th
 the cache is not required. When the cache is required, the body also carries the block markers of the dialect 0.5:
 one that closes the tools and the system prompt, one before a closing user text.
 Every body now writes its members in a fixed order, the one of the dialect 0.5: `tools`, `system`,
-the other members by name, `messages` last. On Vertex, the steps of a tool loop read the cache only in that order.
+the other members by name, `messages` last. One host (the Vertex global endpoint) was seen to need it; Bedrock is not measured.
 
 ### Added
 

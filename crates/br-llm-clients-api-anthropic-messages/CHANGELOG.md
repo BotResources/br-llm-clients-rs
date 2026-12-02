@@ -77,8 +77,10 @@ user text.
   head of the body of the next step, byte for byte. The members of every object inside are written
   by name, as in 0.4.0. Neither order depends on the key order of the `Map` of `serde_json`,
   which its `preserve_order` feature changes for the whole build. In 0.4.0 the members came by
-  name, with `messages` before `system` and `tools`: on the Vertex global endpoint, the steps of a
-  tool loop then read nothing from the cache. The native compaction request and the text form
+  name, with `messages` before `system` and `tools`. One host was seen to need the new order: on
+  the Vertex global endpoint, with the members by name, the steps of a tool loop read nothing from
+  the cache, not even the system and the tools. The first-party API reads in either order. The
+  order is the same for every host. The native compaction request and the text form
   sent after a refusal use the same order. Tests on the raw bytes (`encode_order_tests`, and the
   wire tests of the provider crates) fail if the order changes.
 - A compaction request (`with_compaction`) may end with an assistant message: the API generates no
@@ -97,15 +99,18 @@ user text.
   on tool calls, and in 6 of 6 with the top-level member alone; with block markers alone it reads
   0 in 4 of 4. This version keeps both: the top-level member reads the messages, the marker after
   the system or the tools keeps that part readable after a change of the messages.
-- The member order on every host. Measured on Vertex (global endpoint, `claude-opus-5-5`,
-  2026-12-02) with the example `live_cache_matrix`: with the members in the order of 0.4.0
-  (`messages` before `system` and `tools`), the steps of a tool loop read nothing, not even the
-  system and the tools, and three requests with the same system and tools and another first user
-  message read nothing; the same requests with the order this version sends read at every step
-  (groups `loop_ordered`, `text_ordered`, `sysonly_ordered`). The encoder of this version has
-  not been run live yet (group `loop` of the Vertex example), and the same groups on the
-  first-party API (example `live_cache_matrix` of `br-llm-clients-anthropic`) have no result yet.
-  Bedrock is not measured.
+- The member order, measured on 2026-12-02 with `claude-opus-5-5` and the example
+  `live_cache_matrix` (the encoder of 0.4.0, members by name, reshaped by the example into the new
+  order for the `*_ordered` groups):
+  - Vertex, global endpoint. Members by name: the steps of a tool loop read 0 at most steps, and
+    a request with the same system and tools and another first user message never reads the
+    system and the tools. New order: every step reads (tool loop 12459, 12537, 12615 tokens; text
+    rounds 12048, 12119, 12214; same system and tools, other user message, 12338 twice). Extra
+    block markers on the tail of the messages do not help there.
+  - First-party API. Both orders read at every step (tool loop 12464, 12542, 12620 tokens); the
+    system and tools entry is read by another user message; the extra tail markers read too.
+  - Not run: the encoder of this version itself, on any host (group `loop` of either example), and
+    Bedrock.
 
 ## 0.4.0
 
