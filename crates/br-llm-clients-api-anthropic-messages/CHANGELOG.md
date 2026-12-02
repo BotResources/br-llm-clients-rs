@@ -35,6 +35,13 @@ user text.
     when the part is the first of the rendering, its replay material is text in the compaction
     format and its producer names the platform of the options. The block opens an assistant
     message, or heads the next assistant message when its own user message holds nothing else.
+- The usage of a call that runs a compaction is the whole work of the call: the top-level counts
+  of the API (which hold the other iterations, the reply, and are zero when the only work is the
+  compaction) plus the counts of every `compaction` entry of `usage.iterations` (input, cache
+  read, cache write, output). The input count keeps the rule of the core: input, cache read and
+  cache write together. A `message` entry is not added again. The raw usage keeps the
+  `iterations` array as the API sent it. Before this, the report of a native compaction held a
+  usage of zeros. Thinking tokens come from the top level only.
 - The compaction header `anthropic-beta: compact-2026-09-04` on a request for a native
   compaction and on a request that holds a native block, and on no other request.
 - `encode_after_refusal`: after a 400 whose `error.details.error_code` is

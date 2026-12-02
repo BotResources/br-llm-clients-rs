@@ -165,3 +165,19 @@ async fn given_the_documented_stream_when_run_then_the_response_holds_one_compac
     let replay = block.replay().expect("replay material");
     assert_eq!(replay.format().as_str(), COMPACTION_FORMAT);
 }
+
+// The defect seen on a real call: the report of a native compaction held a usage of zeros. The
+// documented stream has zero top-level counts and the work in the `compaction` iteration.
+#[tokio::test]
+async fn given_the_documented_stream_when_run_then_the_report_usage_is_the_compaction_iteration() {
+    let bytes = NATIVE_COMPACTION.as_bytes().to_vec();
+    let called = call_with(
+        dialect_options(MessagesOptions::new().with_native_compaction("anthropic")),
+        &hello(),
+        move |_| http("200 OK", &[("content-type", "text/event-stream")], &bytes),
+    )
+    .await;
+    let usage = called.outcome.report().usage().cloned().expect("a usage");
+    assert_eq!(usage.input_tokens(), Some(144));
+    assert_eq!(usage.output_tokens(), Some(276));
+}
