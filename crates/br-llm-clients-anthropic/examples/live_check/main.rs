@@ -17,11 +17,13 @@ macro_rules! say {
 
 mod cache;
 mod checks;
+mod compaction;
 mod observed;
 mod out;
 mod report;
 mod setup;
 mod thread;
+mod tool_ban;
 
 use std::process::ExitCode;
 
@@ -50,6 +52,14 @@ async fn main() -> ExitCode {
         (
             "cache read of one hour",
             cache::one_hour_cache_read(setup.one_hour_cache_client()).await,
+        ),
+        (
+            "tool ban and cache read (g)",
+            tool_ban::tool_ban_cache_read(setup.one_hour_cache_client()).await,
+        ),
+        (
+            "native compaction round trip (h)",
+            compaction::native_round_trip(client).await,
         ),
     ];
     let mut failed = false;

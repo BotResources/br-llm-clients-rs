@@ -7,6 +7,8 @@ pub enum AnthropicBuildError {
     InvalidEndpoint { reason: String },
     #[error("invalid workspace id: {reason}")]
     InvalidWorkspaceId { reason: String },
+    #[error("invalid cache options: {reason}")]
+    InvalidCacheOptions { reason: String },
 }
 
 impl AnthropicBuildError {
@@ -25,6 +27,12 @@ impl AnthropicBuildError {
     pub(crate) fn workspace_id(reason: &str) -> Self {
         Self::InvalidWorkspaceId {
             reason: reason.to_owned(),
+        }
+    }
+
+    pub(crate) fn cache_options(reason: impl Into<String>) -> Self {
+        Self::InvalidCacheOptions {
+            reason: reason.into(),
         }
     }
 }

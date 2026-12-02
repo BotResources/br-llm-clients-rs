@@ -39,6 +39,7 @@ struct Row {
     levels: &'static [ReasoningLevel],
     max_output_tokens: NonZeroU32,
     caching: bool,
+    compaction: bool,
 }
 
 const TABLE: [Row; 7] = [
@@ -46,42 +47,49 @@ const TABLE: [Row; 7] = [
         base_name: "claude-fable-5-1",
         levels: &FROM_LOW_TO_MAX,
         max_output_tokens: TOKENS_128_000,
+        compaction: true,
         caching: false,
     },
     Row {
         base_name: "claude-opus-5-5",
         levels: &FROM_LOW_TO_MAX,
         max_output_tokens: TOKENS_128_000,
+        compaction: true,
         caching: true,
     },
     Row {
         base_name: "claude-sonnet-5-5",
         levels: &FROM_LOW_TO_MAX,
         max_output_tokens: TOKENS_128_000,
+        compaction: true,
         caching: true,
     },
     Row {
         base_name: "claude-haiku-5-5",
         levels: &FROM_OFF_TO_MAX,
         max_output_tokens: TOKENS_128_000,
+        compaction: true,
         caching: true,
     },
     Row {
         base_name: "claude-opus-4-8",
         levels: &FROM_OFF_TO_MAX,
         max_output_tokens: TOKENS_128_000,
+        compaction: true,
         caching: true,
     },
     Row {
         base_name: "claude-opus-4-7",
         levels: &FROM_OFF_TO_MAX,
         max_output_tokens: TOKENS_128_000,
+        compaction: true,
         caching: true,
     },
     Row {
         base_name: "claude-haiku-4-5-20251001-v1:0",
         levels: &OFF_ONLY,
         max_output_tokens: TOKENS_64_000,
+        compaction: false,
         caching: true,
     },
 ];
@@ -92,6 +100,7 @@ pub(crate) fn of_model(model: &str) -> Capabilities {
         Some(row) => row.capabilities(),
         None => Capabilities::normalized(CapabilitiesSpec {
             caching: false,
+            compaction: false,
             ..CapabilitiesSpec::everything()
         }),
     }
@@ -114,6 +123,7 @@ impl Row {
             max_output_tokens: CapabilitiesSpec::max_output_tokens_of(self.max_output_tokens),
             structured_output_with_tools: false,
             caching: self.caching,
+            compaction: self.compaction,
             ..CapabilitiesSpec::everything()
         })
     }
