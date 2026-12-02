@@ -25,6 +25,7 @@ mod encode;
 mod encode_blocks;
 mod encode_messages;
 mod encode_native_block;
+mod encode_order;
 mod encode_schema;
 mod encode_settings;
 mod encode_shared_breakpoint;
@@ -88,6 +89,8 @@ mod encode_envelope_tests;
 mod encode_loop_prefix_tests;
 #[cfg(test)]
 mod encode_messages_tests;
+#[cfg(test)]
+mod encode_order_tests;
 #[cfg(test)]
 mod encode_prefix_breakpoint_tests;
 #[cfg(test)]

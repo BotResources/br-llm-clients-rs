@@ -27,11 +27,11 @@ pub enum Marks {
 /// The order of the members of the body, as bytes.
 #[derive(Debug, Clone, Copy)]
 pub enum Order {
-    /// The order of `serde_json` (members sorted by name: `messages` comes before `system`
-    /// and `tools`), as the dialect sends it.
+    /// Members sorted by name (`messages` comes before `system` and `tools`), as the dialect
+    /// sent them before 0.5.0 fixed the order.
     Sorted,
-    /// `tools`, then `system`, then the other members, and `messages` last: the order in which
-    /// the API renders the prompt.
+    /// `tools`, then `system`, then the other members by name, and `messages` last: the order in
+    /// which the API renders the prompt, and the one the dialect sends since 0.5.0.
     PromptFirst,
 }
 

@@ -1,11 +1,14 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use br_llm_clients_core::{BoxFuture, ClientRequest, IdSource, OutputMode, StreamSink};
+use br_llm_clients_core::{
+    BoxFuture, ClientRequest, IdSource, OutputMode, Parameters, StreamSink, ToolSpec,
+};
 use br_llm_messages::{
     AgentId, BlockId, Compaction, CompactionProducer, Conversation, ConversationId, EntryId,
     HumanId, HumanMessage, IncomingEntry, InputTurn, Perspective, PlainBlock, PlainText,
-    ReplayFormat, ReplayMaterial, ReplayPayload, ResponseDelta, TextBlock, Turn, TurnId, Uuid,
+    ReplayFormat, ReplayMaterial, ReplayPayload, ResponseDelta, TextBlock, ToolName, Turn, TurnId,
+    Uuid,
 };
 
 pub(crate) const COMPACTION_FORMAT: &str = "br-llm-clients-api-anthropic-messages/compaction";
@@ -66,17 +69,21 @@ fn user_turn(entry: EntryId, value: &str) -> Turn {
 }
 
 fn request_of(turns: Vec<Turn>) -> ClientRequest {
+    request_with(None, Vec::new(), turns)
+}
+
+fn request_with(system: Option<&str>, tools: Vec<ToolSpec>, turns: Vec<Turn>) -> ClientRequest {
     let id = ConversationId::from_uuid(uuid_of(0x3200)).expect("a conversation id");
     let conversation = Conversation::from_parts(id, turns).expect("a conversation");
     let history = Perspective::of(agent()).project(&conversation);
     let reply_turn = TurnId::from_uuid(uuid_of(0x1000)).expect("a turn id");
     let reply_entry = EntryId::from_uuid(uuid_of(0x2000)).expect("an entry id");
     ClientRequest::new(
-        None,
+        system.map(|value| PlainText::new(value).expect("a system prompt")),
         history,
         reply_turn,
         reply_entry,
-        vec![],
+        tools,
         OutputMode::Plain,
     )
     .expect("a request")
@@ -84,6 +91,18 @@ fn request_of(turns: Vec<Turn>) -> ClientRequest {
 
 pub(crate) fn hello() -> ClientRequest {
     request_of(vec![user_turn(entry_id(), "hello")])
+}
+
+/// `hello` with a system prompt and one tool: the members of the cache prefix are there.
+pub(crate) fn hello_with_rules() -> ClientRequest {
+    let name = ToolName::new("get_weather").expect("a tool name");
+    let parameters = Parameters::new(Vec::new()).expect("parameters");
+    let tool = ToolSpec::new(name, "Gives the weather", parameters).expect("a tool");
+    request_with(
+        Some("rules"),
+        vec![tool],
+        vec![user_turn(entry_id(), "hello")],
+    )
 }
 
 pub(crate) fn compaction_request() -> ClientRequest {

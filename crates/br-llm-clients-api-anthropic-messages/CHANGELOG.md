@@ -14,8 +14,9 @@ form to decide whether a version ships.
 Opens the line 0.5 (Libraries registry: minor 0.5 of
 `br-llm-clients-api-anthropic-messages`): the native compaction of the API and the ban on tool
 calls. With the default options, for a request with no Compaction entry, no ban on tool calls
-and no instructions for a native compaction, the body, the headers, the decoder, the error
-tables and the Helm chart are as in 0.4.0 when the cache is not required. When the cache is
+and no instructions for a native compaction, the members and values of the body, the headers,
+the decoder, the error tables and the Helm chart are as in 0.4.0 when the cache is not required.
+The order of the members of the body changes for every request (see Changed). When the cache is
 required, the body changes (see Changed): besides the top-level automatic `cache_control`, it
 carries block markers, one that closes the tools and the system prompt and one before a closing
 user text.
@@ -68,6 +69,18 @@ user text.
   call, also after a compaction changes the start of the messages. With no system prompt, the
   last tool definition carries it. Without the cache, the system prompt stays a plain string. A
   request uses at most three of the four breakpoints.
+- The body writes its members in a fixed order: `tools`, `system`, the other members by name
+  (byte order: `anthropic_version`, `cache_control`, `compaction`, `max_tokens`, `model`,
+  `output_config`, `stream`, `thinking`, `tool_choice`, and the members of the extra body among
+  them), then `messages`. The cache prefix comes first, in the order in which the API renders it,
+  and the member that grows from one call to the next comes last, so the body of a step is the
+  head of the body of the next step, byte for byte. The members of every object inside are written
+  by name, as in 0.4.0. Neither order depends on the key order of the `Map` of `serde_json`,
+  which its `preserve_order` feature changes for the whole build. In 0.4.0 the members came by
+  name, with `messages` before `system` and `tools`: on the Vertex global endpoint, the steps of a
+  tool loop then read nothing from the cache. The native compaction request and the text form
+  sent after a refusal use the same order. Tests on the raw bytes (`encode_order_tests`, and the
+  wire tests of the provider crates) fail if the order changes.
 - A compaction request (`with_compaction`) may end with an assistant message: the API generates no
   reply after the messages, so the prefill refusal does not apply (on-demand compaction page). A
   request for a reply that ends with an assistant message is still refused.
@@ -84,15 +97,15 @@ user text.
   on tool calls, and in 6 of 6 with the top-level member alone; with block markers alone it reads
   0 in 4 of 4. This version keeps both: the top-level member reads the messages, the marker after
   the system or the tools keeps that part readable after a change of the messages.
-- The steps of a tool loop read nothing on Vertex (global endpoint, `claude-opus-5-5`,
-  2026-12-02), not even the system and the tools, while the same request sent twice reads the
-  whole entry at once, and a request grown by a user text only reads. The age of the entry is
-  not the cause (control: same request again after 0 to 20 s reads every time). The bytes are
-  not the cause: the members before the messages, the place of the markers and the headers are
-  the same at every step, and the messages of each step are the same bytes at the head of the
-  next (tests `encode_loop_prefix_tests`). The cause is not yet found; the control groups of the
-  Vertex example `live_cache_matrix` (`loop_replay`, `loop_nothink`, `loop_text`,
-  `loop_sysonly`, on the global and on a regional endpoint) are there to isolate it.
+- The member order on every host. Measured on Vertex (global endpoint, `claude-opus-5-5`,
+  2026-12-02) with the example `live_cache_matrix`: with the members in the order of 0.4.0
+  (`messages` before `system` and `tools`), the steps of a tool loop read nothing, not even the
+  system and the tools, and three requests with the same system and tools and another first user
+  message read nothing; the same requests with the order this version sends read at every step
+  (groups `loop_ordered`, `text_ordered`, `sysonly_ordered`). The encoder of this version has
+  not been run live yet (group `loop` of the Vertex example), and the same groups on the
+  first-party API (example `live_cache_matrix` of `br-llm-clients-anthropic`) have no result yet.
+  Bedrock is not measured.
 
 ## 0.4.0
 

@@ -3,6 +3,7 @@ use br_llm_clients_core::{ClientError, ClientRequest, OutputMode, RenderedHistor
 use serde_json::{Map, Value, json};
 
 use crate::encode_messages::{LastAssistant, encode_messages};
+use crate::encode_order::body_bytes;
 pub(crate) use crate::encode_settings::EncodeSettings;
 use crate::encode_settings::{cache_control, thinking};
 use crate::encode_shared_breakpoint::mark_before_last_user_text;
@@ -121,8 +122,8 @@ pub(crate) fn encode(
     for (member, value) in options.extra_body() {
         body.insert(member.clone(), value.clone());
     }
-    let encoded = EncodedRequest::new(Value::Object(body).to_string().into_bytes())
-        .with_header("content-type", "application/json");
+    let encoded =
+        EncodedRequest::new(body_bytes(&body)).with_header("content-type", "application/json");
     let encoded = match options.version() {
         VersionPlacement::Header => encoded.with_header("anthropic-version", API_VERSION),
         VersionPlacement::Body(_) => encoded,

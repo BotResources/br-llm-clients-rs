@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use crate::test_server::{Received, TestServer, Wire, http};
 use crate::test_wire::{
     COMPACTION_BETA, Deltas, REPLY, SIGNATURE, SIGNATURE_INVALID, SUMMARY, after_native_compaction,
-    compaction_request, hello, ids,
+    compaction_request, hello, hello_with_rules, ids,
 };
 use crate::{
     BedrockBuildError, BedrockClient, BedrockConfig, BedrockCredential, Endpoint, PROVIDER_NAME,
@@ -296,4 +296,22 @@ async fn given_sigv4_credentials_and_a_native_block_when_called_then_the_beta_he
         signed.split(';').any(|name| name == "anthropic-beta"),
         "{signed}"
     );
+}
+
+#[tokio::test]
+async fn given_tools_and_a_system_prompt_when_called_then_the_sent_body_opens_on_them_and_closes_on_the_messages()
+ {
+    let required = settings(DECLARED, CacheRequirement::Required, BTreeMap::new());
+    let called = call(required, &hello_with_rules(), |_| stream()).await;
+    let [sent] = called.received.as_slice() else {
+        panic!("expected one request, got {}", called.received.len());
+    };
+    let text = std::str::from_utf8(&sent.body).expect("a UTF-8 body");
+    assert!(text.starts_with("{\"tools\":[{"), "{text}");
+    let system = text
+        .find("}],\"system\":[{")
+        .expect("the system after the tools");
+    let messages = text.find(",\"messages\":[{").expect("the messages");
+    assert!(system < messages, "{text}");
+    assert!(text.ends_with("\"role\":\"user\"}]}"), "{text}");
 }

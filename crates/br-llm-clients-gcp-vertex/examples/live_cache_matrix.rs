@@ -48,8 +48,9 @@
 //! 9. `loop_ordered`, `text_ordered`, `sysonly_ordered` — groups 4, 6 and 7 with the members of
 //!    the body written in the order of the prompt (`tools`, `system`, the others, `messages`
 //!    last) instead of the sorted order of `serde_json` (`messages` before `system` and `tools`).
-//!    The cache markers are those of the dialect. They tell whether the host routes a request by
-//!    the first bytes of its body.
+//!    The cache markers are those of the dialect. They read at every step on the global endpoint
+//!    while the sorted order missed: the dialect 0.5.0 now sends this order, so the groups
+//!    `loop`, `loop_text` and `loop_sysonly` send it too. The groups 8 keep the sorted order.
 //!
 //! The note of a loop row gives the first member of the body as sent.
 //!

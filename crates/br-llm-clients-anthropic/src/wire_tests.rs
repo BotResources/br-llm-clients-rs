@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use crate::test_server::{Received, TestServer, Wire, http};
 use crate::test_wire::{
     COMPACTION_BETA, Deltas, REPLY, SIGNATURE, SIGNATURE_INVALID, SUMMARY, after_native_compaction,
-    compaction_request, hello, ids,
+    compaction_request, hello, hello_with_rules, ids,
 };
 use br_llm_clients_common_http::{Endpoint, Secret};
 
@@ -261,4 +261,22 @@ fn given_an_invalid_section_when_the_client_is_built_then_it_is_refused_with_inv
         }
         other => panic!("expected InvalidCacheOptions, got {other:?}"),
     }
+}
+
+#[tokio::test]
+async fn given_tools_and_a_system_prompt_when_called_then_the_sent_body_opens_on_them_and_closes_on_the_messages()
+ {
+    let required = settings(DECLARED, CacheRequirement::Required, BTreeMap::new());
+    let called = call(required, &hello_with_rules(), |_| stream()).await;
+    let [sent] = called.received.as_slice() else {
+        panic!("expected one request, got {}", called.received.len());
+    };
+    let text = std::str::from_utf8(&sent.body).expect("a UTF-8 body");
+    assert!(text.starts_with("{\"tools\":[{"), "{text}");
+    let system = text
+        .find("}],\"system\":[{")
+        .expect("the system after the tools");
+    let messages = text.find(",\"messages\":[{").expect("the messages");
+    assert!(system < messages, "{text}");
+    assert!(text.ends_with("\"role\":\"user\"}]}"), "{text}");
 }
