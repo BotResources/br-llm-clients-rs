@@ -106,7 +106,8 @@ fn given_a_required_cache_when_encoded_then_the_cache_control_is_the_ephemeral_d
 }
 
 #[test]
-fn given_a_required_cache_when_encoded_then_no_block_tool_or_system_carries_a_marker() {
+fn given_a_required_cache_and_a_system_prompt_when_encoded_then_only_the_system_block_carries_a_block_marker()
+ {
     let weather = tool("weather", "", vec![]);
     let request = request_with(
         Some("sys"),
@@ -118,12 +119,12 @@ fn given_a_required_cache_when_encoded_then_no_block_tool_or_system_carries_a_ma
         &dialect_with(ReasoningLevel::Off, CacheRequirement::Required),
         &request,
     );
-    let mut without_top_level = body.clone();
-    without_top_level
-        .as_object_mut()
-        .expect("object")
-        .remove("cache_control");
-    assert!(!without_top_level.to_string().contains("cache_control"));
+    assert_eq!(
+        body["system"],
+        json!([{"type": "text", "text": "sys", "cache_control": {"type": "ephemeral"}}])
+    );
+    assert!(body["tools"][0].get("cache_control").is_none());
+    assert!(!body["messages"].to_string().contains("cache_control"));
 }
 
 #[test]

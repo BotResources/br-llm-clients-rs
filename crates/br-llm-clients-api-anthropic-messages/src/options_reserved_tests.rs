@@ -43,10 +43,14 @@ fn given_the_fullest_request_when_encoded_then_every_member_of_the_body_is_reser
         vec![user("hello")],
         vec![weather],
         OutputMode::Plain,
-    );
+    )
+    .with_compaction(br_llm_messages::PlainText::new("summarize").expect("instructions"))
+    .expect("a compaction request");
     let dialect = AnthropicMessages::with_options(
         &settings(ReasoningLevel::High, CacheRequirement::Required, 2048),
-        MessagesOptions::new().with_version_placement(vertex()),
+        MessagesOptions::new()
+            .with_version_placement(vertex())
+            .with_native_compaction("anthropic"),
     );
     let body = body_of(&dialect, &request);
     let members: Vec<&String> = body.as_object().expect("object").keys().collect();

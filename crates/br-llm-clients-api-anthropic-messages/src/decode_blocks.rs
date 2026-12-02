@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use br_llm_clients_common_call::{PayloadError, ProviderBlock, ProviderEvent};
 use serde_json::Value;
 
+use crate::decode_compaction::CompactionParts;
 use crate::decode_fields::{
     Fields, index_of, malformed, non_empty_text, object_field, optional_text, required_text,
     type_of,
@@ -16,19 +17,23 @@ enum Open {
     Thinking,
     RedactedThinking,
     ToolCall { received_arguments: bool },
+    Compaction,
 }
 
 #[derive(Debug, Default)]
 pub(crate) struct Blocks {
     structured: bool,
+    native_compaction: bool,
     open: HashMap<u64, Open>,
+    compactions: HashMap<u64, CompactionParts>,
     held: Vec<u64>,
 }
 
 impl Blocks {
-    pub(crate) fn new(structured: bool) -> Self {
+    pub(crate) fn new(structured: bool, native_compaction: bool) -> Self {
         Self {
             structured,
+            native_compaction,
             ..Self::default()
         }
     }
@@ -46,6 +51,11 @@ impl Blocks {
             "thinking" => start_thinking(&key, block)?,
             "redacted_thinking" => start_redacted(&key, block)?,
             "tool_use" => start_tool_call(&key, block)?,
+            "compaction" if self.native_compaction => {
+                self.compactions
+                    .insert(index, CompactionParts::start(block)?);
+                (Open::Compaction, Vec::new())
+            }
             _ => return Err(malformed("a content block of a type that is not accepted")),
         };
         self.open.insert(index, open);
@@ -89,6 +99,12 @@ impl Blocks {
             .open
             .get_mut(&index)
             .ok_or_else(|| malformed("a delta for a block that is not open"))?;
+        if *open == Open::Compaction {
+            return match self.compactions.get_mut(&index) {
+                Some(parts) => parts.delta(kind, delta).map(|()| Vec::new()),
+                None => Err(malformed("a delta for a block that is not open")),
+            };
+        }
         let key = index.to_string();
         let event = match (kind, &mut *open) {
             ("text_delta", Open::Text) => {
@@ -146,6 +162,12 @@ impl Blocks {
         {
             self.held.push(index);
             return Ok(Vec::new());
+        }
+        if open == Open::Compaction {
+            return match self.compactions.remove(&index) {
+                Some(parts) => Ok(parts.finish()?.into_iter().collect()),
+                None => Err(malformed("a stop for a block that is not open")),
+            };
         }
         Ok(vec![ProviderEvent::BlockEnd {
             key: index.to_string(),
