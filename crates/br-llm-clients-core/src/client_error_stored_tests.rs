@@ -93,6 +93,10 @@ fn spelled() -> Vec<(ClientError, Value)> {
             json!({"type": "cache_not_supported"}),
         ),
         (
+            ClientError::CompactionNotSupported,
+            json!({"type": "compaction_not_supported"}),
+        ),
+        (
             ClientError::ImageNotSupported,
             json!({"type": "image_not_supported"}),
         ),

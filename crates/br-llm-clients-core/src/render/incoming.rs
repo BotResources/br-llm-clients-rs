@@ -1,5 +1,6 @@
 use br_llm_messages::{AgentMail, AgentRequest, HumanMessage, IncomingEntry, TurnEntry};
 
+use super::compaction;
 use super::content;
 use super::frames::{self, AGENT_MAIL, AGENT_OUTPUT, AGENT_REQUEST, PARTIAL_AGENT_OUTPUT};
 use super::notices;
@@ -24,6 +25,7 @@ pub(super) fn of_incoming(entry: &IncomingEntry) -> Result<Vec<RenderedPart>, Cl
         IncomingEntry::TaskStarted(entry) => Ok(notices::task_started(entry)),
         IncomingEntry::TaskCompleted(entry) => Ok(notices::task_completed(entry)),
         IncomingEntry::TaskFailed(entry) => Ok(notices::task_failed(entry)),
+        IncomingEntry::Compaction(entry) => Ok(compaction::part(entry)),
         other => Err(invalid(match other.kind() {
             Some(kind) => format!("unknown incoming entry kind {}", kind.as_str()),
             None => "unknown incoming entry".to_owned(),
@@ -42,6 +44,7 @@ pub(super) fn of_turn_entry(entry: &TurnEntry) -> Result<Option<Vec<RenderedPart
         TurnEntry::TaskStarted(entry) => notices::task_started(entry),
         TurnEntry::TaskCompleted(entry) => notices::task_completed(entry),
         TurnEntry::TaskFailed(entry) => notices::task_failed(entry),
+        TurnEntry::Compaction(entry) => compaction::part(entry),
         _ => return Ok(None),
     }))
 }

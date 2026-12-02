@@ -25,6 +25,12 @@ pub struct CallReport {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "present"
     )]
+    provider: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "present"
+    )]
     request_id: Option<String>,
     #[serde(
         default,
@@ -41,6 +47,7 @@ impl CallReport {
         Self {
             usage: None,
             model: None,
+            provider: None,
             request_id: None,
             time_to_first_event: None,
             total_duration,
@@ -54,6 +61,11 @@ impl CallReport {
 
     pub fn with_model(mut self, model: ModelName) -> Self {
         self.model = Some(model);
+        self
+    }
+
+    pub fn with_provider(mut self, provider: impl Into<String>) -> Self {
+        self.provider = Some(provider.into());
         self
     }
 
@@ -73,6 +85,10 @@ impl CallReport {
 
     pub fn model(&self) -> Option<&ModelName> {
         self.model.as_ref()
+    }
+
+    pub fn provider(&self) -> Option<&str> {
+        self.provider.as_deref()
     }
 
     pub fn request_id(&self) -> Option<&str> {

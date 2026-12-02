@@ -75,7 +75,7 @@ fn given_a_success_when_stored_then_the_keys_are_schema_report_and_a_result_with
  {
     let json = serde_json::to_value(rich_success()).unwrap();
     assert_eq!(keys(&json), ["report", "result", "schema"]);
-    assert_eq!(json["schema"], json!("br-llm-clients-core/2"));
+    assert_eq!(json["schema"], json!("br-llm-clients-core/3"));
     assert_eq!(keys(&json["result"]), ["response", "status"]);
     assert_eq!(json["result"]["status"], json!("success"));
     let stored_response = serde_json::to_value(rich_response()).unwrap();
@@ -88,7 +88,7 @@ fn given_a_failure_when_stored_then_the_result_holds_status_and_error() {
     assert_eq!(
         json,
         json!({
-            "schema": "br-llm-clients-core/2",
+            "schema": "br-llm-clients-core/3",
             "report": { "total_duration": { "secs": 0, "nanos": 900_000_000 } },
             "result": { "status": "failure", "error": { "type": "transport" } }
         })

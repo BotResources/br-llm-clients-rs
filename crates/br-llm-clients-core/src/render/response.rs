@@ -48,6 +48,7 @@ pub(super) fn parts(
                     wire_id: info.wire_id.clone(),
                 });
             }
+            ContentBlock::Compaction(_) => {}
             other => {
                 return Err(invalid(format!(
                     "unexpected content block kind {} in a model response",

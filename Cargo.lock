@@ -212,8 +212,8 @@ dependencies = [
  "br-llm-clients-api-anthropic-messages 0.4.1 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-api-anthropic-messages%2Fv0.4.1)",
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
  "thiserror",
  "tokio",
@@ -225,8 +225,8 @@ version = "0.4.1"
 dependencies = [
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
  "tokio",
 ]
@@ -237,8 +237,8 @@ version = "0.4.1"
 source = "git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-api-anthropic-messages%2Fv0.4.1#133e4883e5286ca45bf570059396d73ab6a6edee"
 dependencies = [
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
 ]
 
@@ -248,8 +248,8 @@ version = "0.3.0"
 dependencies = [
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
  "tokio",
 ]
@@ -260,8 +260,8 @@ version = "0.3.0"
 source = "git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-api-openai-chat-completions%2Fv0.3.0#04ed5c5b569552cec7ba1e720999c28d0f0290f3"
 dependencies = [
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
 ]
 
@@ -272,8 +272,8 @@ dependencies = [
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
  "br-llm-clients-common-sse 0.1.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-sse%2Fv0.1.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
  "tokio",
 ]
@@ -284,8 +284,8 @@ version = "0.3.0"
 source = "git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-api-openai-responses%2Fv0.3.0#04ed5c5b569552cec7ba1e720999c28d0f0290f3"
 dependencies = [
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
 ]
 
@@ -298,8 +298,8 @@ dependencies = [
  "br-llm-clients-api-anthropic-messages 0.4.1 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-api-anthropic-messages%2Fv0.4.1)",
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
  "thiserror",
  "tokio",
@@ -314,8 +314,8 @@ dependencies = [
  "br-llm-clients-api-openai-responses 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-api-openai-responses%2Fv0.3.0)",
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "thiserror",
  "tokio",
 ]
@@ -347,8 +347,8 @@ version = "0.3.0"
 dependencies = [
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
  "br-llm-clients-common-sse 0.1.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-sse%2Fv0.1.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
  "thiserror",
  "tokio",
@@ -361,8 +361,8 @@ source = "git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clien
 dependencies = [
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
  "br-llm-clients-common-sse 0.1.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-sse%2Fv0.1.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
  "thiserror",
  "tokio",
@@ -418,21 +418,21 @@ source = "git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clien
 [[package]]
 name = "br-llm-clients-core"
 version = "0.5.0"
+source = "git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0#337094a8cdd1d169b3e8602e2d7a4ca67eaf9f31"
 dependencies = [
- "br-llm-messages",
+ "br-llm-messages 2.1.0",
  "serde",
- "serde_json",
  "thiserror",
  "uuid",
 ]
 
 [[package]]
 name = "br-llm-clients-core"
-version = "0.5.0"
-source = "git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0#337094a8cdd1d169b3e8602e2d7a4ca67eaf9f31"
+version = "0.6.0"
 dependencies = [
- "br-llm-messages",
+ "br-llm-messages 2.2.0",
  "serde",
+ "serde_json",
  "thiserror",
  "uuid",
 ]
@@ -446,8 +446,8 @@ dependencies = [
  "br-llm-clients-common-auth 0.1.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-auth%2Fv0.1.0)",
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "ring",
  "rustls-pki-types",
  "serde_json",
@@ -464,8 +464,8 @@ dependencies = [
  "br-llm-clients-api-openai-responses 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-api-openai-responses%2Fv0.3.0)",
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
  "thiserror",
  "tokio",
@@ -478,8 +478,8 @@ dependencies = [
  "br-llm-clients-api-openai-chat-completions 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-api-openai-chat-completions%2Fv0.3.0)",
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
  "thiserror",
  "tokio",
@@ -489,8 +489,8 @@ dependencies = [
 name = "br-llm-clients-mock"
 version = "0.6.0"
 dependencies = [
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
  "thiserror",
 ]
@@ -502,8 +502,8 @@ dependencies = [
  "br-llm-clients-api-openai-chat-completions 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-api-openai-chat-completions%2Fv0.3.0)",
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "serde_json",
  "thiserror",
  "tokio",
@@ -516,8 +516,8 @@ dependencies = [
  "br-llm-clients-api-openai-responses 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-api-openai-responses%2Fv0.3.0)",
  "br-llm-clients-common-call 0.3.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-call%2Fv0.3.0)",
  "br-llm-clients-common-http 0.2.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-common-http%2Fv0.2.0)",
- "br-llm-clients-core 0.5.0 (git+https://github.com/BotResources/br-llm-clients-rs?tag=br-llm-clients-core%2Fv0.5.0)",
- "br-llm-messages",
+ "br-llm-clients-core 0.5.0",
+ "br-llm-messages 2.1.0",
  "thiserror",
  "tokio",
 ]
@@ -526,6 +526,16 @@ dependencies = [
 name = "br-llm-messages"
 version = "2.1.0"
 source = "git+https://github.com/BotResources/br-llm-messages-rs?tag=br-llm-messages%2Fv2.1.0#639e011b5b925a86195a69dc52fe1f07e50da154"
+dependencies = [
+ "serde",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
+name = "br-llm-messages"
+version = "2.2.0"
+source = "git+https://github.com/BotResources/br-llm-messages-rs?tag=br-llm-messages%2Fv2.2.0#f7e6da03046fcaafe4f33d28e5821f91e08977f1"
 dependencies = [
  "serde",
  "serde_json",

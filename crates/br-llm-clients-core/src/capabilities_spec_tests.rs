@@ -116,6 +116,10 @@ fn given_two_specs_that_differ_in_one_field_when_compared_then_they_are_not_equa
             ..base.clone()
         },
         CapabilitiesSpec {
+            compaction: false,
+            ..base.clone()
+        },
+        CapabilitiesSpec {
             images: false,
             ..base.clone()
         },

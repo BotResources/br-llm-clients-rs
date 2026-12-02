@@ -25,4 +25,6 @@ pub enum BuildError {
     NestingTooDeep { parameter: String },
     #[error("the usage of the report differs from the usage of the response")]
     UsageMismatch,
+    #[error("a request cannot hold a last user text and ask for a native compaction")]
+    CompactionWithLastUserText,
 }

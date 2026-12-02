@@ -65,6 +65,10 @@ impl Scenario {
                 self.spec.image_media_types = Accepted::Only(vec![MediaType::Png]);
                 self.call.image = Some(MediaType::Gif);
             }
+            Step::Compaction => {
+                self.spec.compaction = false;
+                self.call.compaction = true;
+            }
         }
     }
 
@@ -93,6 +97,7 @@ fn refusal_of_step(step: Step) -> ClientError {
         Step::MediaType => ClientError::ImageMediaTypeNotSupported {
             media_type: MediaType::Gif,
         },
+        Step::Compaction => ClientError::CompactionNotSupported,
     }
 }
 
@@ -114,7 +119,7 @@ fn given_a_call_that_breaks_one_rule_when_checked_then_that_step_refuses() {
 
 #[test]
 fn given_every_set_of_broken_rules_when_checked_then_the_lowest_step_of_the_set_refuses() {
-    for mask in 1u16..256 {
+    for mask in 1u16..512 {
         let steps: Vec<Step> = STEPS
             .iter()
             .enumerate()

@@ -39,12 +39,12 @@ Provider clients for LLM calls: send a system prompt, tools and a chat history f
 - `br-llm-clients-omlx` — the `Client` for one oMLX server: sends a call to its chat route, with an optional key and the capabilities the operator declares for the model.
 - `br-llm-clients-mlx-vlm` — the `Client` for one mlx-vlm server: sends a call to its chat route, with an optional key and the capabilities the operator declares for the model.
 
-**Status:** `br-llm-clients-core` is at `0.5.0`, `br-llm-clients-mock` is at `0.6.0`, `br-llm-clients-api-anthropic-messages` and `br-llm-clients-aws-bedrock` are at `0.4.0`, `br-llm-clients-common-call`, `br-llm-clients-api-openai-responses`, `br-llm-clients-api-openai-chat-completions`, `br-llm-clients-litellm`, `br-llm-clients-anthropic` and `br-llm-clients-gcp-vertex` are at `0.3.0`, `br-llm-clients-common-http`, `br-llm-clients-openai`, `br-llm-clients-azure-openai`, `br-llm-clients-omlx` and `br-llm-clients-mlx-vlm` are at `0.2.0`, and `br-llm-clients-common-sse` and `br-llm-clients-common-auth` are at `0.1.0`; the other crates are not written yet.
+**Status:** `br-llm-clients-core` is at `0.6.0`, `br-llm-clients-mock` is at `0.6.0`, `br-llm-clients-api-anthropic-messages` and `br-llm-clients-aws-bedrock` are at `0.4.0`, `br-llm-clients-common-call`, `br-llm-clients-api-openai-responses`, `br-llm-clients-api-openai-chat-completions`, `br-llm-clients-litellm`, `br-llm-clients-anthropic` and `br-llm-clients-gcp-vertex` are at `0.3.0`, `br-llm-clients-common-http`, `br-llm-clients-openai`, `br-llm-clients-azure-openai`, `br-llm-clients-omlx` and `br-llm-clients-mlx-vlm` are at `0.2.0`, and `br-llm-clients-common-sse` and `br-llm-clients-common-auth` are at `0.1.0`; the other crates are not written yet.
 
 Not on crates.io; pin the git tag with the matching `version` beside it (a tag-only git dependency carries a `*` version requirement, which `cargo-deny` rejects):
 
 ```toml
-br-llm-clients-core = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-core", tag = "br-llm-clients-core/v0.5.0", version = "0.5.0" }
+br-llm-clients-core = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-core", tag = "br-llm-clients-core/v0.6.0", version = "0.6.0" }
 br-llm-clients-mock = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-mock", tag = "br-llm-clients-mock/v0.6.0", version = "0.6.0" }
 br-llm-clients-common-sse = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-common-sse", tag = "br-llm-clients-common-sse/v0.1.0", version = "0.1.0" }
 br-llm-clients-common-call = { git = "https://github.com/BotResources/br-llm-clients-rs", package = "br-llm-clients-common-call", tag = "br-llm-clients-common-call/v0.3.0", version = "0.3.0" }
@@ -64,6 +64,8 @@ br-llm-clients-mlx-vlm = { git = "https://github.com/BotResources/br-llm-clients
 ```
 
 Observed calls (common-call 0.3 and the lines built on it): every provider client implements `ObservedClient` of `br-llm-clients-common-call`, so a decorator of the caller can report each call. `endpoint()` gives the `CallEndpoint` of the client (the provider, which is the `PROVIDER_NAME` of the provider crate, the dialect, which is the `DIALECT_NAME` of the api crate, an optional region and the base URL), and `call_observed(request, sink, &RawUsageCell)` gives the same outcome as `call` and leaves in the cell the raw usage block of the provider, as a JSON object, also when the call fails or is dropped after the usage arrived. The requested model is the model of the settings; the answered model is the model of the `CallReport`. A project that names `ObservedClient`, `CallEndpoint` or `RawUsageCell` pins `br-llm-clients-common-call` at `br-llm-clients-common-call/v0.3.0`, or the types are two copies.
+
+`br-llm-clients-core` (0.6.0) pins `br-llm-messages` at `br-llm-messages/v2.2.0`. The crates below that pin `br-llm-clients-core/v0.5.0` stay on core 0.5 and `br-llm-messages` 2.1 until their next release; a project that mixes them with core 0.6 gets two copies of the types.
 
 `br-llm-clients-mock` (0.6.0) pins `br-llm-clients-core` at `br-llm-clients-core/v0.5.0` and `br-llm-messages` at `br-llm-messages/v2.1.0`; a project that uses the mock and names core or messages pins those same two tags, or the types are two copies.
 

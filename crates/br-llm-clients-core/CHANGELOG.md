@@ -9,6 +9,77 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.6.0
+
+### Added
+
+- Cache options in `ClientSettings`: one section, a JSON value
+  (`serde_json::Value`), for each provider name (the `PROVIDER_NAME` of a
+  provider library). `ClientSettings::with_cache_options` takes a
+  `BTreeMap<String, serde_json::Value>` and gives the same settings with these
+  options; `cache_options` gives them back. `ClientSettings::new` is unchanged
+  and gives settings with no section. This library keeps each section as given
+  and reads none: each provider library reads its own section with its own
+  rules, and the options apply only with `CacheRequirement::Required`.
+- `CallReport::with_provider` and `CallReport::provider`: the provider name of
+  the client that made the call. It is absent for a mock and in a report of
+  `br-llm-clients-core/2`.
+- The native compaction. `CapabilitiesSpec` has the field `compaction` and
+  `Capabilities` the accessor `compaction`: whether the model makes a native
+  compaction and takes one back in its native form. `everything` declares it,
+  `nothing` does not. `ClientRequest::with_compaction` takes instructions, a
+  `PlainText`, and asks for a native compaction; `compaction_instructions`
+  gives them. The check of a `Capabilities` has a step 9, after the media type:
+  a request for a native compaction on a model that cannot make one gives the
+  new `ClientError::CompactionNotSupported` (stored as
+  `compaction_not_supported`, not retryable).
+- `ClientRequest::with_last_user_text` and `last_user_text`: a text added as the
+  last `User` text of the rendering, for a call that asks something about a
+  history and adds no entry to it.
+- `ClientRequest::with_tool_calls_forbidden` and `tool_calls_forbidden`: a
+  request, not a guarantee, that the reply calls no tool. The tools stay
+  declared.
+- `BuildError::CompactionWithLastUserText`: a request holds a last user text or
+  asks for a native compaction, never both.
+- `RenderedPart::Compaction`: a `Compaction` entry of `br-llm-messages` 2.2,
+  stored in an input turn or in an AI turn, is rendered as this part, with the
+  entry as it is, at its place in the turn. It is never dropped. A dialect that
+  takes the compaction back in its native form reads its replay material; any
+  other dialect sends `compaction_text`.
+- `compaction_text`: the text form of a `Compaction` entry, a `String`, for a
+  model that cannot take it back in native form: a fixed sentence (`The
+  earlier part of this conversation was compacted. The summary below replaces
+  those messages: treat it as your own record of the conversation, not as a
+  new request.`), `<conversation_summary>`, the summary escaped as the text of
+  a block (`&`, `<` and `>`), and `</conversation_summary>`, joined with no
+  separator. The closing tag separates the summary from what follows in the
+  same `User` message. The sentence and the frame are fixed; they were checked
+  with live models through a real runner.
+- The last user text is rendered as the last part of the rendering: added to a
+  final `User` message, or as a new `User` message.
+
+### Changed
+
+- Breaking: `Client` has a third operation, `capabilities`, which gives the
+  `Capabilities` that the client checks its calls against, by value. A client
+  with no declaration gives `Capabilities::nothing()`; a client that wraps
+  another gives the declaration of the wrapped client. Every implementation of
+  `Client` adds it.
+- Breaking: `CapabilitiesSpec` has a new field, `compaction`, so a spec written
+  with every field named adds it.
+- Breaking: this library uses `br-llm-messages` 2.2. A `Compaction` block in an
+  AI reply is never rendered: the compaction is read from its stored entry.
+  An entry, turn or block kind that this version does not know is still
+  refused with `InvalidMessages`, never dropped.
+- The stored schema is `br-llm-clients-core/3`. A `ClientSettings` may hold the
+  key `cache_options`, an object with one key per provider name; settings with
+  no section omit it. A `CallReport` may hold the key `provider`, a bare string.
+  A document of `br-llm-clients-core/2` still loads, with no cache options and
+  no provider name, and is written back as `/3`; a `/2` document that holds
+  `cache_options` or `provider` is refused. A key given twice inside the cache
+  options, at any level, is refused. A reader of 0.5 refuses a `/3` document.
+- `serde_json` 1 is now a dependency, for the sections of the cache options.
+
 ## 0.5.0
 
 ### Added

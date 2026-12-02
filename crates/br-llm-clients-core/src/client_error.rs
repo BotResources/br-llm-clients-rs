@@ -68,6 +68,8 @@ pub enum ClientError {
     ToolsNotSupported,
     #[error("the model cannot cache")]
     CacheNotSupported,
+    #[error("the model or the client library cannot make a native compaction")]
+    CompactionNotSupported,
     #[error("the model takes no image as input")]
     ImageNotSupported,
     #[error("the model does not take images of type {}", .media_type.as_str())]
@@ -138,6 +140,7 @@ impl ClientError {
             | ClientError::StructuredOutputWithToolsNotSupported
             | ClientError::ToolsNotSupported
             | ClientError::CacheNotSupported
+            | ClientError::CompactionNotSupported
             | ClientError::ImageNotSupported
             | ClientError::ImageMediaTypeNotSupported { .. }
             | ClientError::LimitExceeded { .. }

@@ -33,7 +33,7 @@ fn media_sets() -> Vec<Accepted<MediaType>> {
 
 fn every_spec() -> Vec<CapabilitiesSpec> {
     let mut specs = Vec::new();
-    for bits in 0..16u8 {
+    for bits in 0..32u8 {
         for images in [true, false] {
             for levels in level_sets() {
                 for media in media_sets() {
@@ -45,6 +45,7 @@ fn every_spec() -> Vec<CapabilitiesSpec> {
                             structured_output: bits & 2 != 0,
                             structured_output_with_tools: bits & 4 != 0,
                             caching: bits & 8 != 0,
+                            compaction: bits & 16 != 0,
                             images,
                             image_media_types: media.clone(),
                         });
@@ -242,4 +243,26 @@ fn given_the_image_media_types_when_all_are_listed_then_new_accepts_a_spec_that_
         ..CapabilitiesSpec::everything()
     };
     assert!(Capabilities::new(spec).is_ok());
+}
+
+#[test]
+fn given_the_two_starting_points_when_asked_then_everything_makes_a_native_compaction_and_nothing_does_not()
+ {
+    assert!(CapabilitiesSpec::everything().compaction);
+    assert!(Capabilities::everything().compaction());
+    assert!(!CapabilitiesSpec::nothing().compaction);
+    assert!(!Capabilities::nothing().compaction());
+}
+
+#[test]
+fn given_a_spec_with_compaction_when_built_then_the_accessor_gives_the_field_as_given() {
+    for compaction in [true, false] {
+        let capabilities = Capabilities::new(CapabilitiesSpec {
+            compaction,
+            ..CapabilitiesSpec::nothing()
+        })
+        .unwrap();
+        assert_eq!(capabilities.compaction(), compaction);
+        assert_eq!(capabilities.spec().compaction, compaction);
+    }
 }

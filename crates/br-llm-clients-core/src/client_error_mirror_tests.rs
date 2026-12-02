@@ -42,6 +42,7 @@ fn mirror(error: &ClientError) -> RawClientError {
         }
         ClientError::ToolsNotSupported => RawClientError::ToolsNotSupported {},
         ClientError::CacheNotSupported => RawClientError::CacheNotSupported {},
+        ClientError::CompactionNotSupported => RawClientError::CompactionNotSupported {},
         ClientError::ImageNotSupported => RawClientError::ImageNotSupported {},
         ClientError::ImageMediaTypeNotSupported { media_type } => {
             RawClientError::ImageMediaTypeNotSupported {

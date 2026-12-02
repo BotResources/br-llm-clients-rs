@@ -137,8 +137,10 @@ impl<'de> Visitor<'de> for OutcomeVisitor {
             }
         }
         let schema = schema.ok_or_else(|| de::Error::missing_field("schema"))?;
-        schema::check(&schema).map_err(de::Error::custom)?;
+        let schema = schema::check(&schema).map_err(de::Error::custom)?;
         let report = report.ok_or_else(|| de::Error::missing_field("report"))?;
+        schema::refuse_in_previous(schema, "provider", report.provider().is_some())
+            .map_err(de::Error::custom)?;
         let result = result.ok_or_else(|| de::Error::missing_field("result"))?;
         if let Some(key) = unknown {
             return Err(de::Error::unknown_field(

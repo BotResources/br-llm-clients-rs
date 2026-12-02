@@ -70,8 +70,8 @@ fn given_a_later_schema_outcome_with_an_invalid_value_when_loaded_then_the_schem
         r#"{"status":"failure","error":{"type":"case_from_the_future"}}"#,
     ];
     for result in invalid {
-        for document in outcome_documents("br-llm-clients-core/3", result) {
-            assert_outcome_refused_naming(&document, "br-llm-clients-core/3");
+        for document in outcome_documents("br-llm-clients-core/4", result) {
+            assert_outcome_refused_naming(&document, "br-llm-clients-core/4");
         }
     }
 }
@@ -95,8 +95,8 @@ fn given_later_schema_settings_with_an_invalid_value_or_key_when_loaded_then_the
         r#""model":7"#,
     ];
     for fields in invalid {
-        for document in settings_documents("br-llm-clients-core/3", fields) {
-            assert_settings_refused_naming(&document, "br-llm-clients-core/3");
+        for document in settings_documents("br-llm-clients-core/4", fields) {
+            assert_settings_refused_naming(&document, "br-llm-clients-core/4");
         }
     }
 }
@@ -150,15 +150,17 @@ fn given_a_missing_null_numeric_or_repeated_schema_when_loaded_then_refused_abou
 }
 
 #[test]
-fn given_a_current_schema_document_with_keys_in_any_order_when_loaded_then_it_loads() {
-    for document in settings_documents("br-llm-clients-core/2", GOOD_SETTINGS) {
-        assert!(serde_json::from_str::<ClientSettings>(&document).is_ok());
-    }
-    for document in outcome_documents(
-        "br-llm-clients-core/2",
-        r#"{"status":"failure","error":{"type":"transport"}}"#,
-    ) {
-        assert!(serde_json::from_str::<CallOutcome>(&document).is_ok());
+fn given_a_current_or_previous_schema_document_with_keys_in_any_order_when_loaded_then_it_loads() {
+    for schema in ["br-llm-clients-core/3", "br-llm-clients-core/2"] {
+        for document in settings_documents(schema, GOOD_SETTINGS) {
+            assert!(serde_json::from_str::<ClientSettings>(&document).is_ok());
+        }
+        for document in outcome_documents(
+            schema,
+            r#"{"status":"failure","error":{"type":"transport"}}"#,
+        ) {
+            assert!(serde_json::from_str::<CallOutcome>(&document).is_ok());
+        }
     }
 }
 
@@ -190,4 +192,25 @@ fn given_a_key_given_twice_deep_in_a_current_document_when_loaded_then_refused()
     }
     let settings = r#"{"model":"a","model":"a","reasoning":"off","cache":"not_required","max_output_tokens":4096,"schema":"br-llm-clients-core/2"}"#;
     assert!(serde_json::from_str::<ClientSettings>(settings).is_err());
+    let current = [
+        r#"{"schema":"br-llm-clients-core/3","report":{"provider":"p","provider":"p","total_duration":{"secs":1,"nanos":0}},"result":{"status":"failure","error":{"type":"transport"}}}"#,
+    ];
+    for document in current {
+        assert!(
+            serde_json::from_str::<CallOutcome>(document).is_err(),
+            "{document}"
+        );
+    }
+    let settings = [
+        r#"{"schema":"br-llm-clients-core/3","model":"a","reasoning":"off","cache":"not_required","max_output_tokens":4096,"cache_options":{"p":{}},"cache_options":{"p":{}}}"#,
+        r#"{"schema":"br-llm-clients-core/3","model":"a","reasoning":"off","cache":"not_required","max_output_tokens":4096,"cache_options":{"p":{},"p":{}}}"#,
+        r#"{"schema":"br-llm-clients-core/3","model":"a","reasoning":"off","cache":"not_required","max_output_tokens":4096,"cache_options":{"p":{"ttl":"5m","ttl":"1h"}}}"#,
+        r#"{"schema":"br-llm-clients-core/3","model":"a","reasoning":"off","cache":"not_required","max_output_tokens":4096,"cache_options":{"p":[{"a":1,"a":1}]}}"#,
+    ];
+    for document in settings {
+        assert!(
+            serde_json::from_str::<ClientSettings>(document).is_err(),
+            "{document}"
+        );
+    }
 }
