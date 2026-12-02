@@ -80,7 +80,13 @@ user text.
   name, with `messages` before `system` and `tools`. One host was seen to need the new order: on
   the Vertex global endpoint, with the members by name, the steps of a tool loop read nothing from
   the cache, not even the system and the tools. The first-party API reads in either order. The
-  order is the same for every host. The native compaction request and the text form
+  order is the same for every host. Verified live with this encoder on 2026-12-02
+  (`claude-opus-5-5`, example `live_cache_matrix`): the first-party API reads on 68 of 68 calls of
+  the matrix; the Vertex global endpoint reads at every step of the tool loop, of the text rounds,
+  of the control with the same system and tools and another user message, and of the repeat
+  control, and the calls after a native compaction of a history that ends with a reply read. With
+  the members by name, the same endpoint read 0 at most steps of a tool loop and never read the
+  system and the tools. The native compaction request and the text form
   sent after a refusal use the same order. Tests on the raw bytes (`encode_order_tests`, and the
   wire tests of the provider crates) fail if the order changes.
 - A compaction request (`with_compaction`) may end with an assistant message: the API generates no
@@ -99,18 +105,10 @@ user text.
   on tool calls, and in 6 of 6 with the top-level member alone; with block markers alone it reads
   0 in 4 of 4. This version keeps both: the top-level member reads the messages, the marker after
   the system or the tools keeps that part readable after a change of the messages.
-- The member order, measured on 2026-12-02 with `claude-opus-5-5` and the example
-  `live_cache_matrix` (the encoder of 0.4.0, members by name, reshaped by the example into the new
-  order for the `*_ordered` groups):
-  - Vertex, global endpoint. Members by name: the steps of a tool loop read 0 at most steps, and
-    a request with the same system and tools and another first user message never reads the
-    system and the tools. New order: every step reads (tool loop 12459, 12537, 12615 tokens; text
-    rounds 12048, 12119, 12214; same system and tools, other user message, 12338 twice). Extra
-    block markers on the tail of the messages do not help there.
-  - First-party API. Both orders read at every step (tool loop 12464, 12542, 12620 tokens); the
-    system and tools entry is read by another user message; the extra tail markers read too.
-  - Not run: the encoder of this version itself, on any host (group `loop` of either example), and
-    Bedrock.
+- On the global endpoint of one host (Vertex), calls sent seconds apart around repeated summaries
+  were seen to miss an entry with a matching prefix (`claude-sonnet-5-5`: 5 of 27 calls, all in
+  one run that compacted six times in a row; the five runs with one compaction read 15 of 15).
+  The cause is not known. Bedrock is not measured.
 
 ## 0.4.0
 

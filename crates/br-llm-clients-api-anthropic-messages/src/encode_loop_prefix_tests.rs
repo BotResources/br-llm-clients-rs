@@ -1,8 +1,9 @@
 use br_llm_clients_core::{CacheRequirement, OutputMode, ParameterKind, ReasoningLevel};
-use br_llm_messages::{RuntimeToolCall, Turn, TurnEntry};
+use br_llm_messages::{PlainText, RuntimeToolCall, Turn, TurnEntry};
 use serde_json::{Value, json};
 
 use crate::test_fixtures::{encode, param, request_with, settings, tool, user};
+use crate::test_thread::assistant_text;
 use crate::test_thread::{
     call, call_block, calling, in_progress, result_of, results, signature, texts, thinking,
 };
@@ -171,7 +172,8 @@ fn given_the_steps_of_a_tool_loop_when_encoded_then_the_messages_of_each_step_ar
 }
 
 #[test]
-fn given_the_steps_of_a_tool_loop_when_encoded_then_each_raw_body_is_the_head_of_the_next() {
+fn given_the_steps_of_a_tool_loop_when_encoded_then_the_body_of_a_step_without_its_closing_brackets_is_a_byte_prefix_of_the_next()
+ {
     let weather = tool(
         "get_weather",
         "Gives the weather",
@@ -202,4 +204,74 @@ fn given_the_steps_of_a_tool_loop_when_encoded_then_each_raw_body_is_the_head_of
             pair[1]
         );
     }
+}
+
+fn not_required() -> AnthropicMessages {
+    AnthropicMessages::with_options(
+        &settings(ReasoningLevel::Low, CacheRequirement::NotRequired, 1024),
+        MessagesOptions::new(),
+    )
+}
+
+fn raw_body(dialect: &AnthropicMessages, request: &br_llm_clients_core::ClientRequest) -> String {
+    let encoded = encode(dialect, request).expect("an encoded request");
+    String::from_utf8(encoded.body().to_vec()).expect("a UTF-8 body")
+}
+
+fn weather() -> br_llm_clients_core::ToolSpec {
+    tool(
+        "get_weather",
+        "Gives the weather",
+        vec![param("city", "The city", true, ParameterKind::String)],
+    )
+}
+
+// The first exception of the intent: the next call adds a part to the last message (a closing
+// user text after the tool results), so the encoded messages of the call are not its head. The
+// messages before the last one still are. The cache is not required: no marker moves.
+#[test]
+fn given_a_closing_user_text_added_to_the_last_message_when_encoded_then_the_messages_of_the_step_are_not_the_head_of_the_next()
+ {
+    let paris = call("toolu_0", "get_weather", json!({"city": "Paris"}));
+    let turns = vec![user("task"), in_progress(step("t0", &paris))];
+    let step_request = request_with(Some("rules"), turns, vec![weather()], OutputMode::Plain);
+    let summary = step_request
+        .clone()
+        .with_last_user_text(PlainText::new("Summarize.").expect("a text"))
+        .expect("a summary request");
+    let before = raw_body(&not_required(), &step_request);
+    let after = raw_body(&not_required(), &summary);
+    let (before, after) = (messages_section(&before), messages_section(&after));
+    assert!(!after.starts_with(&format!("{before},{{")), "{after}");
+    let last = before
+        .rfind(",{\"content\":[{\"content\"")
+        .expect("the tool result message");
+    assert!(after.starts_with(&before[..last]), "{after}");
+}
+
+// The second exception of the intent: the marker before a closing user text is written inside an
+// earlier block. A call that ends with a user text marks the assistant text before it; the next
+// call, which ends with tool results, does not, so the messages of the call are not its head
+// until that marker is taken out.
+#[test]
+fn given_a_call_with_the_marker_before_a_closing_user_text_when_the_next_call_ends_with_tool_results_then_only_that_marker_breaks_the_head()
+ {
+    let paris = call("toolu_0", "get_weather", json!({"city": "Paris"}));
+    let asked = vec![user("hello"), assistant_text("hi"), user("weather?")];
+    let mut grown = asked.clone();
+    grown.push(in_progress(step("t0", &paris)));
+    let before = raw_body(
+        &required(),
+        &request_with(Some("rules"), asked, vec![weather()], OutputMode::Plain),
+    );
+    let after = raw_body(
+        &required(),
+        &request_with(Some("rules"), grown, vec![weather()], OutputMode::Plain),
+    );
+    let (before, after) = (messages_section(&before), messages_section(&after));
+    let marker = "\"cache_control\":{\"type\":\"ephemeral\"},";
+    assert_eq!(before.matches(marker).count(), 1, "{before}");
+    assert!(!after.starts_with(&format!("{before},{{")), "{after}");
+    let unmarked = before.replacen(marker, "", 1);
+    assert!(after.starts_with(&format!("{unmarked},{{")), "{after}");
 }
