@@ -64,7 +64,8 @@ async fn given_a_judgement_that_fails_after_held_blocks_when_the_stream_ends_the
     assert_eq!(
         driven.result,
         Err(ClientError::ReplyUnusable {
-            ending: ResponseEnding::output_exhaustion()
+            ending: ResponseEnding::output_exhaustion(),
+            max_output_tokens: None
         })
     );
     assert_eq!(started_blocks(&driven.sink.deltas), vec![100]);

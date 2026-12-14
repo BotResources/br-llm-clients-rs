@@ -1,7 +1,9 @@
 use std::sync::Arc;
 
 use br_llm_clients_common_http::Headers;
-use br_llm_clients_core::{ClientError, ClientRequest, OutputMode, RenderedHistory};
+use br_llm_clients_core::{
+    ClientError, ClientRequest, MaxOutputTokens, OutputMode, RenderedHistory,
+};
 
 use crate::dialect::Dialect;
 use crate::dialect_hooks::DialectHooks;
@@ -49,6 +51,20 @@ impl<H: DialectHooks> Dialect for Layered<H> {
 
     fn error_code(&self, body: &str) -> Option<String> {
         self.hooks.error_code(body, self.inner.error_code(body))
+    }
+
+    fn error_code_of(&self, headers: &Headers, body: &str) -> Option<String> {
+        self.hooks
+            .error_code_of(headers, body, self.inner.error_code_of(headers, body))
+    }
+
+    fn error_message(&self, body: &str) -> Option<String> {
+        self.hooks
+            .error_message(body, self.inner.error_message(body))
+    }
+
+    fn max_output_tokens(&self) -> Option<MaxOutputTokens> {
+        self.inner.max_output_tokens()
     }
 
     fn refine_error(&self, info: &ErrorInfo) -> Option<ClientError> {

@@ -113,7 +113,7 @@ fn given_a_reply_with_a_compaction_block_when_served_to_a_native_request_then_it
 
 #[test]
 fn given_a_reply_that_is_a_compaction_block_alone_when_served_then_it_counts_as_text() {
-    for ending in [ResponseEnding::finished(), ResponseEnding::refusal()] {
+    for ending in [ResponseEnding::finished(), ResponseEnding::filtering()] {
         let response = response_ending(vec![compaction_block("s")], ending);
         assert!(serve(&plain_request(), response).is_ok());
     }

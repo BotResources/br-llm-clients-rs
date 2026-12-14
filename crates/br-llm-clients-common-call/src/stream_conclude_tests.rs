@@ -130,7 +130,8 @@ async fn given_a_judgement_that_fails_when_the_stream_ends_then_nothing_more_rea
     assert_eq!(
         driven.result.clone(),
         Err(ClientError::ReplyUnusable {
-            ending: ResponseEnding::output_exhaustion()
+            ending: ResponseEnding::output_exhaustion(),
+            max_output_tokens: None
         })
     );
     assert_eq!(
@@ -143,7 +144,10 @@ async fn given_a_judgement_that_fails_when_the_stream_ends_then_nothing_more_rea
 async fn given_a_block_the_provider_never_closed_when_the_ending_is_a_filter_then_the_content_is_blocked()
  {
     let driven = run(&["start a tool search id1", "args a {}", "stop filter"]).await;
-    assert_eq!(driven.result, Err(ClientError::ContentBlocked));
+    assert_eq!(
+        driven.result,
+        Err(ClientError::ContentBlocked { detail: None })
+    );
     assert_eq!(
         kinds(&driven.sink.deltas),
         vec!["started", "start 1 call search id1", "json 1 \"{}\""]
@@ -215,7 +219,10 @@ async fn given_a_tool_call_with_a_wrong_ending_when_the_reply_ends_then_the_resp
 async fn given_a_reply_that_ends_for_a_filter_with_nothing_when_read_then_the_content_is_blocked_after_the_deltas_stand()
  {
     let driven = run(&["start a thinking", "think a hmm", "end a", "stop refusal"]).await;
-    assert_eq!(driven.result, Err(ClientError::ContentBlocked));
+    assert_eq!(
+        driven.result,
+        Err(ClientError::ContentBlocked { detail: None })
+    );
     assert_eq!(
         kinds(&driven.sink.deltas),
         vec!["started", "start 1 thinking", "think 1 \"hmm\"", "final 1"]
@@ -238,7 +245,8 @@ async fn given_a_reply_with_incomplete_json_closed_by_the_provider_when_the_endi
     assert_eq!(
         driven.result,
         Err(ClientError::ReplyUnusable {
-            ending: ResponseEnding::output_exhaustion()
+            ending: ResponseEnding::output_exhaustion(),
+            max_output_tokens: None
         })
     );
     assert_eq!(

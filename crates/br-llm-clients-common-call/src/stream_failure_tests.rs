@@ -151,7 +151,8 @@ async fn given_a_failure_and_the_error_after_events_to_skip_when_read_then_only_
     assert_eq!(
         driven.result,
         Err(ClientError::RateLimited {
-            retry_after: Some(Duration::from_secs(3))
+            retry_after: Some(Duration::from_secs(3)),
+            detail: None
         })
     );
     assert!(driven.record.usage.is_none());
@@ -184,7 +185,10 @@ async fn given_an_error_event_when_the_dialect_refines_it_then_the_refined_case_
  {
     let dialect = Arc::new(ScriptedDialect {
         refine: Box::new(|info| {
-            (info.code() == Some("busy")).then_some(ClientError::Unavailable { retry_after: None })
+            (info.code() == Some("busy")).then_some(ClientError::Unavailable {
+                retry_after: None,
+                detail: None,
+            })
         }),
         ..ScriptedDialect::default()
     });
@@ -192,7 +196,8 @@ async fn given_an_error_event_when_the_dialect_refines_it_then_the_refined_case_
     assert_eq!(
         driven.result,
         Err(ClientError::Unavailable {
-            retry_after: Some(Duration::from_secs(9))
+            retry_after: Some(Duration::from_secs(9)),
+            detail: None
         })
     );
     let info = &dialect.seen_infos()[0];
@@ -211,7 +216,10 @@ async fn given_a_status_outside_400_to_599_in_an_error_event_when_read_then_it_i
     }
     let dialect = calm();
     let driven = drive_one(&dialect, &user_request(), with(&["error 401 c - t"])).await;
-    assert_eq!(driven.result, Err(ClientError::Authentication));
+    assert_eq!(
+        driven.result,
+        Err(ClientError::Authentication { detail: None })
+    );
 }
 
 #[tokio::test]

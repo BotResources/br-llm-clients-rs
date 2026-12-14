@@ -74,7 +74,10 @@ fn given_a_stream_status_in_the_error_range_when_classified_then_it_is_kept() {
     }
     assert_eq!(
         classify_stream(&plain(), stream(Some(429))),
-        ClientError::RateLimited { retry_after: None }
+        ClientError::RateLimited {
+            retry_after: None,
+            detail: None
+        }
     );
     assert_eq!(
         classify_stream(&plain(), stream(Some(599))),
@@ -112,13 +115,17 @@ fn given_long_texts_in_a_stream_error_when_classified_then_the_dialect_gets_them
 #[test]
 fn given_a_delay_in_a_stream_error_when_classified_then_it_reaches_the_dialect_and_the_case() {
     let dialect = dialect(Box::new(|_| {
-        Some(ClientError::Unavailable { retry_after: None })
+        Some(ClientError::Unavailable {
+            retry_after: None,
+            detail: None,
+        })
     }));
     let info = ErrorInfo::new("b").with_retry_after(after(9));
     assert_eq!(
         classify_stream(&dialect, info),
         ClientError::Unavailable {
-            retry_after: Some(after(9))
+            retry_after: Some(after(9)),
+            detail: None
         }
     );
     assert_eq!(dialect.seen_infos()[0].retry_after(), Some(after(9)));

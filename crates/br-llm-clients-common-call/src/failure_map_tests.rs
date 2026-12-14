@@ -13,7 +13,7 @@ fn given_a_failure_before_the_headers_when_mapped_then_it_follows_the_generic_ta
     let rows = [
         (
             SendError::Authorizer(AuthorizerError::unavailable("u")),
-            ClientError::Authentication,
+            ClientError::Authentication { detail: None },
         ),
         (
             SendError::Authorizer(AuthorizerError::fetch_failed("f")),
@@ -21,7 +21,7 @@ fn given_a_failure_before_the_headers_when_mapped_then_it_follows_the_generic_ta
         ),
         (
             SendError::InvalidAuthorization { text: text() },
-            ClientError::Authentication,
+            ClientError::Authentication { detail: None },
         ),
         (SendError::Connect { text: text() }, ClientError::Transport),
         (SendError::Tls { text: text() }, ClientError::Transport),

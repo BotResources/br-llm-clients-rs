@@ -143,7 +143,11 @@ fn given_a_wait_for_a_state_when_calls_enter_it_then_it_ends_and_it_looks_at_now
 fn given_a_wait_for_an_error_state_when_calls_fail_then_whatever_the_error_they_count() {
     let client = mock();
     client.push_reply(Reply::failure(ClientError::Transport).build().unwrap());
-    client.push_reply(Reply::failure(ClientError::QuotaExceeded).build().unwrap());
+    client.push_reply(
+        Reply::failure(ClientError::QuotaExceeded { detail: None })
+            .build()
+            .unwrap(),
+    );
     run(&client, &request());
     run(&client, &request());
     let mut wait = pin!(client.wait_for_state(StateKind::Failed, 2).unwrap());

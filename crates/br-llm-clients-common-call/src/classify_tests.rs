@@ -47,24 +47,27 @@ fn failed(status: u16) -> ClientError {
 #[test]
 fn given_the_named_statuses_when_classified_then_each_has_its_case() {
     let rows = [
-        (401, ClientError::Authentication),
-        (403, ClientError::PermissionDenied),
+        (401, ClientError::Authentication { detail: None }),
+        (403, ClientError::PermissionDenied { detail: None }),
         (
             429,
             ClientError::RateLimited {
                 retry_after: Some(after(7)),
+                detail: None,
             },
         ),
         (
             503,
             ClientError::Unavailable {
                 retry_after: Some(after(7)),
+                detail: None,
             },
         ),
         (
             529,
             ClientError::Unavailable {
                 retry_after: Some(after(7)),
+                detail: None,
             },
         ),
     ];
@@ -95,22 +98,30 @@ fn given_no_delay_when_classified_then_a_rate_limit_and_an_unavailable_carry_non
     let info = ErrorInfo::new("b").with_status(429);
     assert_eq!(
         classify_refusal(&plain(), info),
-        ClientError::RateLimited { retry_after: None }
+        ClientError::RateLimited {
+            retry_after: None,
+            detail: None
+        }
     );
     let info = ErrorInfo::new("b").with_status(503);
     assert_eq!(
         classify_refusal(&plain(), info),
-        ClientError::Unavailable { retry_after: None }
+        ClientError::Unavailable {
+            retry_after: None,
+            detail: None
+        }
     );
 }
 
 #[test]
 fn given_a_dialect_answer_when_classified_then_it_wins_over_the_generic_table() {
-    let dialect = dialect(Box::new(|_| Some(ClientError::ModelNotFound)));
+    let dialect = dialect(Box::new(|_| {
+        Some(ClientError::ModelNotFound { detail: None })
+    }));
     for status in [401, 404, 429, 500] {
         assert_eq!(
             classify_refusal(&dialect, refusal(status)),
-            ClientError::ModelNotFound
+            ClientError::ModelNotFound { detail: None }
         );
     }
 }
@@ -120,7 +131,7 @@ fn given_a_dialect_answer_of_nothing_when_classified_then_the_generic_table_appl
     let dialect = dialect(Box::new(|_| None));
     assert_eq!(
         classify_refusal(&dialect, refusal(401)),
-        ClientError::Authentication
+        ClientError::Authentication { detail: None }
     );
 }
 
@@ -135,21 +146,29 @@ fn given_a_dialect_that_reads_the_info_when_classified_then_it_gets_the_info_unc
 #[test]
 fn given_a_rate_limit_with_no_delay_from_the_dialect_when_classified_then_the_delay_is_set() {
     let dialect = dialect(Box::new(|_| {
-        Some(ClientError::RateLimited { retry_after: None })
+        Some(ClientError::RateLimited {
+            retry_after: None,
+            detail: None,
+        })
     }));
     assert_eq!(
         classify_refusal(&dialect, refusal(400)),
         ClientError::RateLimited {
-            retry_after: Some(after(7))
+            retry_after: Some(after(7)),
+            detail: None
         }
     );
     let dialect = self::dialect(Box::new(|_| {
-        Some(ClientError::Unavailable { retry_after: None })
+        Some(ClientError::Unavailable {
+            retry_after: None,
+            detail: None,
+        })
     }));
     assert_eq!(
         classify_refusal(&dialect, refusal(400)),
         ClientError::Unavailable {
-            retry_after: Some(after(7))
+            retry_after: Some(after(7)),
+            detail: None
         }
     );
 }
@@ -159,12 +178,14 @@ fn given_a_delay_from_the_dialect_when_classified_then_the_dialect_delay_stays()
     let dialect = dialect(Box::new(|_| {
         Some(ClientError::RateLimited {
             retry_after: Some(after(1)),
+            detail: None,
         })
     }));
     assert_eq!(
         classify_refusal(&dialect, refusal(400)),
         ClientError::RateLimited {
-            retry_after: Some(after(1))
+            retry_after: Some(after(1)),
+            detail: None
         }
     );
 }
@@ -172,20 +193,28 @@ fn given_a_delay_from_the_dialect_when_classified_then_the_dialect_delay_stays()
 #[test]
 fn given_no_delay_in_the_info_when_classified_then_no_delay_is_made_up() {
     let dialect = dialect(Box::new(|_| {
-        Some(ClientError::RateLimited { retry_after: None })
+        Some(ClientError::RateLimited {
+            retry_after: None,
+            detail: None,
+        })
     }));
     let info = ErrorInfo::new("b").with_status(400);
     assert_eq!(
         classify_refusal(&dialect, info),
-        ClientError::RateLimited { retry_after: None }
+        ClientError::RateLimited {
+            retry_after: None,
+            detail: None
+        }
     );
 }
 
 #[test]
 fn given_another_case_from_the_dialect_when_classified_then_no_delay_is_added() {
-    let dialect = dialect(Box::new(|_| Some(ClientError::QuotaExceeded)));
+    let dialect = dialect(Box::new(|_| {
+        Some(ClientError::QuotaExceeded { detail: None })
+    }));
     assert_eq!(
         classify_refusal(&dialect, refusal(429)),
-        ClientError::QuotaExceeded
+        ClientError::QuotaExceeded { detail: None }
     );
 }

@@ -1,4 +1,4 @@
-use br_llm_clients_core::{Capabilities, ClientError, ClientRequest, OutputMode};
+use br_llm_clients_core::{Capabilities, ClientError, ClientRequest, ClientSettings, OutputMode};
 use br_llm_messages::{ContentBlock, ModelResponse, ResponseEnding};
 
 #[derive(Default)]
@@ -39,29 +39,34 @@ fn count(response: &ModelResponse) -> Counts {
     counts
 }
 
-fn blocked(ending: &ResponseEnding) -> bool {
-    *ending == ResponseEnding::filtering() || *ending == ResponseEnding::refusal()
-}
-
+// A refusal is an error whatever the reply holds; a filtering blocks only a reply that
+// holds nothing the caller asked for. The mock has no provider words to give.
 pub(crate) fn check(
     capabilities: &Capabilities,
+    settings: &ClientSettings,
     request: &ClientRequest,
     response: &ModelResponse,
 ) -> Result<(), ClientError> {
     let counts = count(response);
     let ending = response.ending();
+    if matches!(ending, ResponseEnding::Refusal { .. }) {
+        return Err(ClientError::ContentBlocked { detail: None });
+    }
+    let blocked = matches!(ending, ResponseEnding::Filtering { .. });
     if !counts.has_content() {
-        return Err(if blocked(ending) {
-            ClientError::ContentBlocked
+        return Err(if blocked {
+            ClientError::ContentBlocked { detail: None }
         } else {
             ClientError::ReplyUnusable {
                 ending: ending.clone(),
+                max_output_tokens: matches!(ending, ResponseEnding::OutputExhaustion { .. })
+                    .then(|| settings.max_output_tokens()),
             }
         });
     }
     let structured = matches!(request.output(), OutputMode::Structured(_));
-    if structured && counts.structured == 0 && counts.tool_calls == 0 && blocked(ending) {
-        return Err(ClientError::ContentBlocked);
+    if structured && counts.structured == 0 && counts.tool_calls == 0 && blocked {
+        return Err(ClientError::ContentBlocked { detail: None });
     }
     if structured {
         check_structured_shape(capabilities, request, &counts)

@@ -45,11 +45,9 @@ impl Content {
     }
 }
 
+// A refusal never reaches these checks: `judge` refuses it first, whatever it holds.
 fn blocked(stop: &ResponseEnding) -> bool {
-    matches!(
-        stop,
-        ResponseEnding::Filtering { .. } | ResponseEnding::Refusal { .. }
-    )
+    matches!(stop, ResponseEnding::Filtering { .. })
 }
 
 fn json_of(block: &Held) -> Option<&Json> {
@@ -63,9 +61,10 @@ fn check_json(held: &[Held], stop: &ResponseEnding) -> Result<(), ClientError> {
     let states = || held.iter().filter_map(json_of);
     if states().any(|json| *json == Json::Incomplete) {
         return Err(match stop {
-            _ if blocked(stop) => ClientError::ContentBlocked,
+            _ if blocked(stop) => ClientError::ContentBlocked { detail: None },
             ResponseEnding::OutputExhaustion { .. } => ClientError::ReplyUnusable {
                 ending: stop.clone(),
+                max_output_tokens: None,
             },
             _ => malformed("the JSON of the reply is not complete"),
         });
@@ -89,11 +88,12 @@ fn check_usable(
         _ => content.is_empty(),
     };
     if blocked(stop) && nothing_to_show {
-        return Err(ClientError::ContentBlocked);
+        return Err(ClientError::ContentBlocked { detail: None });
     }
     if content.is_empty() {
         return Err(ClientError::ReplyUnusable {
             ending: stop.clone(),
+            max_output_tokens: None,
         });
     }
     Ok(())
@@ -138,6 +138,9 @@ pub(crate) fn judge(
         return Err(malformed(
             "the provider ending provider_continuation is not given by this version",
         ));
+    }
+    if matches!(stop, ResponseEnding::Refusal { .. }) {
+        return Err(ClientError::ContentBlocked { detail: None });
     }
     check_json(held, stop)?;
     let content = Content::of(held);

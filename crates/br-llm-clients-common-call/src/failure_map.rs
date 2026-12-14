@@ -14,7 +14,7 @@ pub(crate) fn malformed(detail: &str) -> ClientError {
 pub(crate) fn send_failure(error: &SendError) -> ClientError {
     match error {
         SendError::Authorizer(AuthorizerError::Unavailable { .. })
-        | SendError::InvalidAuthorization { .. } => ClientError::Authentication,
+        | SendError::InvalidAuthorization { .. } => ClientError::Authentication { detail: None },
         SendError::Protocol { .. } => malformed("the server did not answer in valid HTTP"),
         _ => ClientError::Transport,
     }

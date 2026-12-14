@@ -176,14 +176,20 @@ fn given_the_ending_provider_continuation_when_called_then_it_is_served_as_given
 #[test]
 fn given_a_failure_when_called_then_no_delta_is_sent_and_the_call_gives_the_error() {
     let (outcome, deltas) = serve_one(
-        Reply::failure(ClientError::RateLimited { retry_after: None })
-            .build()
-            .unwrap(),
+        Reply::failure(ClientError::RateLimited {
+            retry_after: None,
+            detail: None,
+        })
+        .build()
+        .unwrap(),
     );
     assert!(deltas.is_empty());
     assert_eq!(
         error_of(&outcome),
-        ClientError::RateLimited { retry_after: None }
+        ClientError::RateLimited {
+            retry_after: None,
+            detail: None
+        }
     );
 }
 
@@ -213,12 +219,23 @@ fn given_a_failure_without_named_values_when_called_then_the_report_has_neither_
 #[test]
 fn given_any_client_error_when_used_in_a_failure_then_the_mock_does_not_judge_it() {
     for error in [
-        ClientError::ModelNotFound,
+        ClientError::ModelNotFound { detail: None },
         ClientError::ReasoningNotSupported {
             level: br_llm_clients_core::ReasoningLevel::Max,
             reason: "x".to_owned(),
         },
-        ClientError::ContentBlocked,
+        ClientError::ContentBlocked { detail: None },
+        ClientError::ContentBlocked {
+            detail: Some("cyber: the words of the provider".to_owned()),
+        },
+        ClientError::Unavailable {
+            retry_after: None,
+            detail: Some("Overloaded".to_owned()),
+        },
+        ClientError::ReplyUnusable {
+            ending: ResponseEnding::output_exhaustion(),
+            max_output_tokens: Some(br_llm_clients_core::MaxOutputTokens::new(8192).unwrap()),
+        },
         ClientError::ProviderFailed {
             status: Some(500),
             code: None,

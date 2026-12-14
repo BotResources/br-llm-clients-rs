@@ -213,7 +213,11 @@ fn given_the_same_settings_in_any_order_when_built_then_the_outcome_is_the_same(
 #[test]
 fn given_a_valid_reply_of_each_kind_when_built_then_accepted() {
     assert!(Reply::success(ok_response()).build().is_ok());
-    assert!(Reply::failure(ClientError::QuotaExceeded).build().is_ok());
+    assert!(
+        Reply::failure(ClientError::QuotaExceeded { detail: None })
+            .build()
+            .is_ok()
+    );
     assert!(
         Reply::cut(ok_response(), 1, ClientError::StreamTruncated)
             .build()

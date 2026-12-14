@@ -21,6 +21,7 @@ mod dialect_hooks;
 mod emitter;
 mod encoded_request;
 mod error_clean;
+mod error_detail;
 mod error_info;
 mod failure_map;
 mod json_view;
@@ -72,6 +73,12 @@ mod classify_tests;
 #[cfg(test)]
 mod compaction_event_tests;
 #[cfg(test)]
+mod detail_classify_tests;
+#[cfg(test)]
+mod detail_run_tests;
+#[cfg(test)]
+mod detail_secret_tests;
+#[cfg(test)]
 mod emitter_tests;
 #[cfg(test)]
 mod error_clean_tests;
@@ -83,6 +90,8 @@ mod json_secret_property_tests;
 mod json_secret_tests;
 #[cfg(test)]
 mod judge_tests;
+#[cfg(test)]
+mod layered_answer_tests;
 #[cfg(test)]
 mod layered_run_tests;
 #[cfg(test)]
@@ -119,6 +128,8 @@ mod run_ending_clean_tests;
 mod run_guard_tests;
 #[cfg(test)]
 mod run_json_secret_tests;
+#[cfg(test)]
+mod run_refusal_body_tests;
 #[cfg(test)]
 mod run_refusal_clean_tests;
 #[cfg(test)]

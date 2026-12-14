@@ -82,7 +82,12 @@ impl<'a> Reader<'a> {
     }
 
     pub(crate) async fn conclude(mut self) -> Result<ModelResponse, ClientError> {
-        let ending = decide(&self.normalizer, self.emitter.draft(), self.request)?;
+        let ending = decide(
+            &self.normalizer,
+            self.emitter.draft(),
+            self.request,
+            self.spec.dialect.max_output_tokens(),
+        )?;
         for delta in self.normalizer.close_all() {
             self.emitter.emit(delta, self.record).await?;
         }
