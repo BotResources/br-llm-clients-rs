@@ -132,7 +132,10 @@ async fn given_the_recorded_error_when_run_under_every_option_then_the_client_er
         .await;
         assert_eq!(
             called.error(),
-            &ClientError::Unavailable { retry_after: None }
+            &ClientError::Unavailable {
+                retry_after: None,
+                detail: Some("Overloaded".to_owned())
+            }
         );
     }
 }

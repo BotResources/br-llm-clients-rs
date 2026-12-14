@@ -141,6 +141,7 @@ fn given_the_recorded_refusal_stream_when_decoded_then_the_null_content_and_empt
     ));
     expected.extend([
         end("refusal"),
+        ProviderEvent::StopDetail("I'm sorry, but I can't assist with that request.".to_owned()),
         ProviderEvent::Stop(ResponseEnding::refusal()),
         usage(50, 12, 0),
         ProviderEvent::Complete,

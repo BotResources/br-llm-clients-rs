@@ -1,6 +1,6 @@
 use br_llm_clients_common_call::{Dialect, EncodedRequest, ErrorInfo, Headers, PayloadDecoder};
 use br_llm_clients_core::{
-    ClientError, ClientRequest, ClientSettings, OutputMode, RenderedHistory,
+    ClientError, ClientRequest, ClientSettings, MaxOutputTokens, OutputMode, RenderedHistory,
 };
 
 use crate::decode::Decoder;
@@ -51,8 +51,16 @@ impl Dialect for AnthropicMessages {
         errors::error_code(body)
     }
 
+    fn error_message(&self, body: &str) -> Option<String> {
+        errors::error_message(body)
+    }
+
     fn refine_error(&self, info: &ErrorInfo) -> Option<ClientError> {
         errors::refine_error(self.settings.reasoning(), info)
+    }
+
+    fn max_output_tokens(&self) -> Option<MaxOutputTokens> {
+        Some(self.settings.max_tokens())
     }
 
     fn request_id(&self, headers: &Headers) -> Option<String> {

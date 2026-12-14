@@ -3,8 +3,8 @@ use br_llm_messages::ResponseEnding;
 
 use crate::test_decoder::{end, feed, flat, plain_decoder, start_text, text};
 use crate::test_events::{
-    completed, incomplete, message_added, message_done, output_part, part_added, refusal_delta,
-    refusal_done_part, refusal_part, text_delta, usage_object,
+    completed, incomplete, message_added, message_done, output_done_part, output_part, part_added,
+    refusal_delta, refusal_done_part, refusal_part, text_delta, usage_object,
 };
 
 fn stop_of(events: &[ProviderEvent]) -> ResponseEnding {
@@ -183,5 +183,64 @@ fn given_a_refusal_part_text_in_the_field_text_when_done_then_it_is_a_payload_er
     crate::test_decoder::feed_err(
         &mut decoder,
         &message_done(0, Some("completed"), vec![wrong]),
+    );
+}
+
+#[test]
+fn given_refusal_parts_in_two_items_when_completed_then_the_detail_joins_them_by_index_with_a_line_feed()
+ {
+    let mut decoder = plain_decoder();
+    flat(
+        &mut decoder,
+        &[
+            message_added(0),
+            message_added(1),
+            part_added(1, 0, refusal_part()),
+            refusal_delta(1, 0, "Second"),
+            message_done(1, Some("completed"), vec![refusal_done_part("Second")]),
+            message_done(
+                0,
+                Some("completed"),
+                vec![
+                    refusal_done_part("First"),
+                    refusal_done_part("  "),
+                    output_done_part("ok"),
+                ],
+            ),
+        ],
+    );
+    let events = feed(&mut decoder, &completed("m", usage_object(1, 1)));
+    let detail_at = events
+        .iter()
+        .position(|event| *event == ProviderEvent::StopDetail("First\nSecond".to_owned()))
+        .expect("a stop detail");
+    assert_eq!(
+        events[detail_at + 1],
+        ProviderEvent::Stop(ResponseEnding::refusal())
+    );
+    assert_eq!(
+        events
+            .iter()
+            .filter(|event| matches!(event, ProviderEvent::StopDetail(_)))
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn given_a_completed_reply_without_a_refusal_when_finished_then_there_is_no_stop_detail() {
+    let mut decoder = plain_decoder();
+    flat(
+        &mut decoder,
+        &[
+            message_added(0),
+            message_done(0, Some("completed"), vec![output_done_part("ok")]),
+        ],
+    );
+    let events = feed(&mut decoder, &completed("m", usage_object(1, 1)));
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, ProviderEvent::StopDetail(_)))
     );
 }

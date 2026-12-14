@@ -1,7 +1,6 @@
 use std::time::Duration;
 
 use br_llm_clients_core::{CacheRequirement, ClientError, LimitKind, ReasoningLevel};
-use br_llm_messages::ResponseEnding;
 
 use crate::test_call::*;
 use crate::test_fixtures::dialect_with;
@@ -33,25 +32,25 @@ async fn given_the_documented_statuses_when_run_then_the_errors_follow_the_table
             "401 Unauthorized",
             vec![],
             error_body("authentication_error", "bad key"),
-            ClientError::Authentication,
+            ClientError::Authentication { detail: Some("bad key".to_owned()) },
         ),
         (
             "403 Forbidden",
             vec![],
             error_body("permission_error", "no"),
-            ClientError::PermissionDenied,
+            ClientError::PermissionDenied { detail: Some("no".to_owned()) },
         ),
         (
             "402 Payment Required",
             vec![],
             error_body("billing_error", "pay"),
-            ClientError::QuotaExceeded,
+            ClientError::QuotaExceeded { detail: Some("pay".to_owned()) },
         ),
         (
             "402 Payment Required",
             vec![],
             "pay up".to_owned(),
-            ClientError::QuotaExceeded,
+            ClientError::QuotaExceeded { detail: None },
         ),
         (
             "429 Too Many Requests",
@@ -59,13 +58,14 @@ async fn given_the_documented_statuses_when_run_then_the_errors_follow_the_table
             error_body("rate_limit_error", "slow down"),
             ClientError::RateLimited {
                 retry_after: Some(Duration::from_secs(7)),
+                detail: Some("slow down".to_owned()),
             },
         ),
         (
             "429 Too Many Requests",
             vec![],
             SPEND_CAP_BODY.to_owned(),
-            ClientError::QuotaExceeded,
+            ClientError::QuotaExceeded { detail: Some("You have reached your API usage limits.".to_owned()) },
         ),
         (
             "529 Overloaded",
@@ -73,13 +73,17 @@ async fn given_the_documented_statuses_when_run_then_the_errors_follow_the_table
             overloaded.clone(),
             ClientError::Unavailable {
                 retry_after: Some(Duration::from_secs(3)),
+                detail: Some("Overloaded".to_owned()),
             },
         ),
         (
             "529 Overloaded",
             vec![],
             overloaded,
-            ClientError::Unavailable { retry_after: None },
+            ClientError::Unavailable {
+                retry_after: None,
+                detail: Some("Overloaded".to_owned()),
+            },
         ),
         (
             "400 Bad Request",
@@ -88,7 +92,10 @@ async fn given_the_documented_statuses_when_run_then_the_errors_follow_the_table
                 "invalid_request_error",
                 "prompt is too long: 9 tokens > 8 maximum",
             ),
-            ClientError::ContextTooLong { limit: None },
+            ClientError::ContextTooLong {
+                limit: None,
+                detail: Some("prompt is too long: 9 tokens > 8 maximum".to_owned()),
+            },
         ),
         (
             "400 Bad Request",
@@ -97,7 +104,7 @@ async fn given_the_documented_statuses_when_run_then_the_errors_follow_the_table
                 "invalid_request_error",
                 "You have reached your specified workspace API usage limits. You will regain access on 2026-09-01",
             ),
-            ClientError::QuotaExceeded,
+            ClientError::QuotaExceeded { detail: Some("You have reached your specified workspace API usage limits. You will regain access on 2026-09-01".to_owned()) },
         ),
     ];
     for (status, headers, body, expected) in rows {
@@ -214,58 +221,5 @@ async fn given_the_thinking_phrases_with_a_level_when_run_then_the_error_carries
                 reason: message.to_owned(),
             }
         );
-    }
-}
-
-#[tokio::test]
-async fn given_a_mid_stream_overloaded_error_when_run_then_it_is_unavailable_and_nothing_more_is_read()
- {
-    let called = call_stream(&hello(), crate::test_streams::MID_STREAM_ERROR).await;
-    assert_eq!(
-        called.error(),
-        &ClientError::Unavailable { retry_after: None }
-    );
-}
-
-#[tokio::test]
-async fn given_a_stream_with_no_event_names_when_run_then_the_type_of_the_data_decides() {
-    let called = call_stream(&hello(), &without_event_names(crate::test_streams::BASIC)).await;
-    assert_eq!(called.response().ending(), &ResponseEnding::finished());
-    let called = call_stream(
-        &hello(),
-        &without_event_names(crate::test_streams::MID_STREAM_ERROR),
-    )
-    .await;
-    assert_eq!(
-        called.error(),
-        &ClientError::Unavailable { retry_after: None }
-    );
-}
-
-#[tokio::test]
-async fn given_a_mid_stream_error_of_another_type_when_run_then_it_is_a_failure_of_the_provider() {
-    let stream = crate::test_streams::MID_STREAM_ERROR.replace("overloaded_error", "api_error");
-    let called = call_stream(&hello(), &stream).await;
-    assert!(matches!(
-        called.error(),
-        ClientError::ProviderFailed { status: None, code: Some(code), .. } if code == "api_error"
-    ));
-}
-
-#[tokio::test]
-async fn given_mid_stream_errors_with_the_table_codes_when_run_then_each_follows_the_code_table() {
-    let rows = [
-        (
-            "rate_limit_error",
-            ClientError::RateLimited { retry_after: None },
-        ),
-        ("billing_error", ClientError::QuotaExceeded),
-        ("authentication_error", ClientError::Authentication),
-        ("permission_error", ClientError::PermissionDenied),
-    ];
-    for (code, expected) in rows {
-        let stream = crate::test_streams::MID_STREAM_ERROR.replace("overloaded_error", code);
-        let called = call_stream(&hello(), &stream).await;
-        assert_eq!(called.error(), &expected, "{code}");
     }
 }

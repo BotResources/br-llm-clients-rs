@@ -46,10 +46,20 @@ fn given_the_recorded_error_codes_when_refined_then_the_dialect_has_no_opinion()
 }
 
 #[tokio::test]
-async fn given_the_recorded_401_when_called_then_the_failure_is_authentication_with_the_request_id_and_no_text()
+async fn given_the_recorded_401_when_called_then_the_failure_is_authentication_with_the_request_id_and_the_openai_message()
  {
     let called = call_recorded(BAD_KEY, dialect(), &hello()).await;
-    assert_eq!(called.error(), &ClientError::Authentication);
+    let message = serde_json::from_str::<serde_json::Value>(BAD_KEY.body)
+        .expect("a JSON body")["error"]["message"]
+        .as_str()
+        .expect("a message")
+        .replace("sk-inval****************ding", "[redacted]");
+    assert_eq!(
+        called.error(),
+        &ClientError::Authentication {
+            detail: Some(message)
+        }
+    );
     assert_eq!(
         called.outcome.report().request_id(),
         Some(BAD_KEY.request_id())

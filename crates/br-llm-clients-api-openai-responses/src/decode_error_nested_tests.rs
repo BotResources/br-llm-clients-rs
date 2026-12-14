@@ -63,7 +63,10 @@ fn given_the_azure_form_with_the_rate_limit_code_when_refined_then_it_is_rate_li
     let dialect = crate::test_requests::dialect(ReasoningLevel::Off);
     assert_eq!(
         dialect.refine_error(&info),
-        Some(ClientError::RateLimited { retry_after: None })
+        Some(ClientError::RateLimited {
+            retry_after: None,
+            detail: None
+        })
     );
 }
 

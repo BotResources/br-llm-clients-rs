@@ -15,7 +15,12 @@ fn error_body(code: Option<&str>, kind: &str) -> String {
 async fn given_a_429_with_insufficient_quota_when_called_then_the_quota_is_exceeded() {
     let body = error_body(Some("insufficient_quota"), "insufficient_quota");
     let called = call_refused("429 Too Many Requests", &[("retry-after", "30")], &body).await;
-    assert_eq!(called.error(), &ClientError::QuotaExceeded);
+    assert_eq!(
+        called.error(),
+        &ClientError::QuotaExceeded {
+            detail: Some("the message".to_owned())
+        }
+    );
 }
 
 #[tokio::test]
@@ -25,7 +30,10 @@ async fn given_a_429_with_insufficient_quota_only_in_the_type_when_called_then_i
     let called = call_refused("429 Too Many Requests", &[], &body).await;
     assert_eq!(
         called.error(),
-        &ClientError::RateLimited { retry_after: None }
+        &ClientError::RateLimited {
+            retry_after: None,
+            detail: Some("the message".to_owned())
+        }
     );
 }
 
@@ -36,7 +44,8 @@ async fn given_a_429_for_the_rate_when_called_then_it_is_rate_limited_with_the_d
     assert_eq!(
         called.error(),
         &ClientError::RateLimited {
-            retry_after: Some(Duration::from_secs(3))
+            retry_after: Some(Duration::from_secs(3)),
+            detail: Some("the message".to_owned())
         }
     );
 }
@@ -46,7 +55,12 @@ async fn given_a_429_whose_type_is_insufficient_quota_and_no_code_when_called_th
  {
     let body = error_body(None, "insufficient_quota");
     let called = call_refused("429 Too Many Requests", &[], &body).await;
-    assert_eq!(called.error(), &ClientError::QuotaExceeded);
+    assert_eq!(
+        called.error(),
+        &ClientError::QuotaExceeded {
+            detail: Some("the message".to_owned())
+        }
+    );
 }
 
 #[tokio::test]
@@ -90,18 +104,23 @@ async fn given_the_generic_statuses_when_called_then_the_generic_table_applies()
     let body = error_body(Some("invalid_api_key"), "invalid_request_error");
     assert_eq!(
         call_refused("401 Unauthorized", &[], &body).await.error(),
-        &ClientError::Authentication
+        &ClientError::Authentication {
+            detail: Some("the message".to_owned())
+        }
     );
     assert_eq!(
         call_refused("403 Forbidden", &[], &body).await.error(),
-        &ClientError::PermissionDenied
+        &ClientError::PermissionDenied {
+            detail: Some("the message".to_owned())
+        }
     );
     assert_eq!(
         call_refused("503 Service Unavailable", &[("retry-after", "2")], &body)
             .await
             .error(),
         &ClientError::Unavailable {
-            retry_after: Some(Duration::from_secs(2))
+            retry_after: Some(Duration::from_secs(2)),
+            detail: Some("the message".to_owned())
         }
     );
 }
@@ -144,7 +163,12 @@ async fn given_an_insufficient_quota_frame_inside_the_stream_when_called_then_th
  {
     let frame = json!({"error": {"message": "quota", "type": "insufficient_quota", "code": "insufficient_quota"}}).to_string();
     let called = call_stream(&[frame]).await;
-    assert_eq!(called.error(), &ClientError::QuotaExceeded);
+    assert_eq!(
+        called.error(),
+        &ClientError::QuotaExceeded {
+            detail: Some("quota".to_owned())
+        }
+    );
 }
 
 #[tokio::test]
@@ -239,4 +263,22 @@ async fn given_an_empty_body_when_called_then_the_stream_is_truncated() {
     )
     .await;
     assert_eq!(called.error(), &ClientError::StreamTruncated);
+}
+
+#[tokio::test]
+async fn given_a_masked_key_in_an_error_frame_when_called_then_the_detail_redacts_it_and_the_body_keeps_it()
+ {
+    let message = "Incorrect API key provided: sk-inval****ding.";
+    let quota = json!({"error": {"message": message, "code": "insufficient_quota"}}).to_string();
+    assert_eq!(
+        call_stream(&[quota]).await.error(),
+        &ClientError::QuotaExceeded {
+            detail: Some("Incorrect API key provided: [redacted].".to_owned())
+        }
+    );
+    let failed = json!({"error": {"message": message, "type": "server_error"}}).to_string();
+    match call_stream(&[failed]).await.error() {
+        ClientError::ProviderFailed { body, .. } => assert!(body.contains("sk-inval****ding")),
+        other => panic!("unexpected {other:?}"),
+    }
 }

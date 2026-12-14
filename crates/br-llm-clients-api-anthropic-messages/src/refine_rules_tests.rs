@@ -26,7 +26,10 @@ fn given_the_documented_spend_cap_429_when_refined_then_it_is_quota_exceeded() {
     let info = ErrorInfo::new(SPEND_CAP_BODY)
         .with_status(429)
         .with_code("rate_limit_error");
-    assert_eq!(refined(&info), Some(ClientError::QuotaExceeded));
+    assert_eq!(
+        refined(&info),
+        Some(ClientError::QuotaExceeded { detail: None })
+    );
 }
 
 #[test]
@@ -39,7 +42,10 @@ fn given_a_429_rate_limit_with_another_or_no_detail_when_refined_then_it_is_rate
             .with_code("rate_limit_error");
         assert_eq!(
             refined(&info),
-            Some(ClientError::RateLimited { retry_after: None })
+            Some(ClientError::RateLimited {
+                retry_after: None,
+                detail: None
+            })
         );
     }
 }
@@ -51,12 +57,18 @@ fn given_the_spend_cap_detail_with_another_status_when_refined_then_the_table_de
         .with_code("rate_limit_error");
     assert_eq!(
         refined(&info),
-        Some(ClientError::RateLimited { retry_after: None })
+        Some(ClientError::RateLimited {
+            retry_after: None,
+            detail: None
+        })
     );
     let info = ErrorInfo::new(SPEND_CAP_BODY).with_code("rate_limit_error");
     assert_eq!(
         refined(&info),
-        Some(ClientError::RateLimited { retry_after: None })
+        Some(ClientError::RateLimited {
+            retry_after: None,
+            detail: None
+        })
     );
 }
 
@@ -77,7 +89,7 @@ fn given_the_two_usage_limit_prefixes_on_a_400_when_refined_then_it_is_quota_exc
         let info = refusal(400, "invalid_request_error", message);
         assert_eq!(
             refined(&info),
-            Some(ClientError::QuotaExceeded),
+            Some(ClientError::QuotaExceeded { detail: None }),
             "{message}"
         );
     }
@@ -93,7 +105,10 @@ fn given_a_prompt_too_long_message_on_a_400_when_refined_then_the_context_is_too
         let info = refusal(400, "invalid_request_error", message);
         assert_eq!(
             refined(&info),
-            Some(ClientError::ContextTooLong { limit: None })
+            Some(ClientError::ContextTooLong {
+                limit: None,
+                detail: None
+            })
         );
     }
 }
@@ -200,7 +215,10 @@ fn given_the_error_event_of_a_stream_when_refined_then_the_code_table_applies_wi
     let info = ErrorInfo::new(body("overloaded_error", "Overloaded")).with_code("overloaded_error");
     assert_eq!(
         refined(&info),
-        Some(ClientError::Unavailable { retry_after: None })
+        Some(ClientError::Unavailable {
+            retry_after: None,
+            detail: None
+        })
     );
 }
 
@@ -219,8 +237,13 @@ fn given_a_refusal_with_a_delay_when_refined_then_the_dialect_sets_no_delay() {
         let refined = refined(&info).expect("a case");
         assert!(matches!(
             refined,
-            ClientError::Unavailable { retry_after: None }
-                | ClientError::RateLimited { retry_after: None }
+            ClientError::Unavailable {
+                retry_after: None,
+                detail: None
+            } | ClientError::RateLimited {
+                retry_after: None,
+                detail: None
+            }
         ));
     }
 }

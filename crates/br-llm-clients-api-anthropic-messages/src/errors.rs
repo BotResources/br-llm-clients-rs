@@ -25,6 +25,11 @@ pub(crate) fn error_code(body: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
+pub(crate) fn error_message(body: &str) -> Option<String> {
+    let parsed = serde_json::from_str::<Value>(body).ok();
+    message_of(parsed.as_ref()).map(str::to_owned)
+}
+
 pub(crate) fn request_id(headers: &Headers) -> Option<String> {
     headers
         .get_text(REQUEST_ID_HEADER)
@@ -54,7 +59,7 @@ fn spend_limit(parsed: Option<&Value>) -> Option<ClientError> {
         .get("details")?
         .get("error_code")?
         .as_str()?;
-    (detail == SPEND_LIMIT_DETAIL).then_some(ClientError::QuotaExceeded)
+    (detail == SPEND_LIMIT_DETAIL).then_some(ClientError::QuotaExceeded { detail: None })
 }
 
 fn invalid_request(reasoning: ReasoningLevel, message: &str) -> Option<ClientError> {
@@ -62,10 +67,13 @@ fn invalid_request(reasoning: ReasoningLevel, message: &str) -> Option<ClientErr
         .iter()
         .any(|prefix| message.starts_with(prefix))
     {
-        return Some(ClientError::QuotaExceeded);
+        return Some(ClientError::QuotaExceeded { detail: None });
     }
     if message.starts_with(CONTEXT_PREFIX) {
-        return Some(ClientError::ContextTooLong { limit: None });
+        return Some(ClientError::ContextTooLong {
+            limit: None,
+            detail: None,
+        });
     }
     if REASONING_PREFIXES
         .iter()
@@ -85,13 +93,19 @@ fn by_code(info: &ErrorInfo) -> Option<ClientError> {
         description: info.text().to_owned(),
     };
     match (info.code(), info.status()) {
-        (Some("overloaded_error"), _) => Some(ClientError::Unavailable { retry_after: None }),
-        (Some("rate_limit_error"), _) => Some(ClientError::RateLimited { retry_after: None }),
-        (Some("billing_error"), _) => Some(ClientError::QuotaExceeded),
+        (Some("overloaded_error"), _) => Some(ClientError::Unavailable {
+            retry_after: None,
+            detail: None,
+        }),
+        (Some("rate_limit_error"), _) => Some(ClientError::RateLimited {
+            retry_after: None,
+            detail: None,
+        }),
+        (Some("billing_error"), _) => Some(ClientError::QuotaExceeded { detail: None }),
         (Some("request_too_large"), _) => Some(limit_exceeded()),
-        (Some("authentication_error"), _) => Some(ClientError::Authentication),
-        (Some("permission_error"), _) => Some(ClientError::PermissionDenied),
-        (None, Some(402)) => Some(ClientError::QuotaExceeded),
+        (Some("authentication_error"), _) => Some(ClientError::Authentication { detail: None }),
+        (Some("permission_error"), _) => Some(ClientError::PermissionDenied { detail: None }),
+        (None, Some(402)) => Some(ClientError::QuotaExceeded { detail: None }),
         (None, Some(413)) => Some(limit_exceeded()),
         _ => None,
     }

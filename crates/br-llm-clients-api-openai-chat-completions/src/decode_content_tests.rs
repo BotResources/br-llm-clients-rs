@@ -142,6 +142,7 @@ fn given_a_refusal_when_decoded_then_it_is_a_text_block_with_its_own_key() {
             text_delta("refusal", "I can't"),
             text_delta("refusal", " help"),
             end("refusal"),
+            ProviderEvent::StopDetail("I can't help".to_owned()),
             ProviderEvent::Stop(ResponseEnding::refusal()),
         ]
     );

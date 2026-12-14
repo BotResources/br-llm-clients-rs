@@ -169,7 +169,8 @@ fn given_the_documented_error_event_in_a_stream_when_decoded_then_it_gives_an_er
     let expected = ErrorInfo::new(
         r#"{"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}"#,
     )
-    .with_code("overloaded_error");
+    .with_code("overloaded_error")
+    .with_message("Overloaded");
     assert_eq!(events.last(), Some(&ProviderEvent::Error(expected)));
     assert_eq!(events.len(), 6);
 }

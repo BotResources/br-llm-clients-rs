@@ -69,7 +69,7 @@ pub(crate) fn encode(
     if options.model().writes_model() {
         body.insert("model".to_owned(), json!(settings.model()));
     }
-    body.insert("max_tokens".to_owned(), json!(settings.max_tokens()));
+    body.insert("max_tokens".to_owned(), json!(settings.max_tokens().get()));
     body.insert("stream".to_owned(), Value::Bool(true));
     body.insert("messages".to_owned(), Value::Array(messages.values));
     let mut tools = tools;

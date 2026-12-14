@@ -19,6 +19,7 @@ mod error_envelope;
 mod input;
 mod input_assistant;
 mod input_user;
+mod masked_key;
 mod option_values;
 mod options;
 mod options_error;

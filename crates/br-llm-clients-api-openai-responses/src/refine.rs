@@ -38,20 +38,22 @@ const BLAMES_THE_REQUEST_CODES: [&str; 15] = [
 pub(crate) fn refine_error(info: &ErrorInfo) -> Option<ClientError> {
     let code = info.code()?;
     if QUOTA_CODES.contains(&code) {
-        return Some(ClientError::QuotaExceeded);
+        return Some(ClientError::QuotaExceeded { detail: None });
     }
     if RATE_LIMIT_CODES.contains(&code) {
         return Some(ClientError::RateLimited {
             retry_after: info.retry_after(),
+            detail: None,
         });
     }
     if code == "server_is_overloaded" {
         return Some(ClientError::Unavailable {
             retry_after: info.retry_after(),
+            detail: None,
         });
     }
     if CONTENT_BLOCKED_CODES.contains(&code) {
-        return Some(ClientError::ContentBlocked);
+        return Some(ClientError::ContentBlocked { detail: None });
     }
     if info.status().is_none() && BLAMES_THE_REQUEST_CODES.contains(&code) {
         return Some(ClientError::ProviderRejected {

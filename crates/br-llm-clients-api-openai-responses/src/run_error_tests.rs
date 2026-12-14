@@ -32,7 +32,8 @@ async fn given_a_429_with_a_rate_limit_code_and_retry_after_when_run_then_it_is_
     assert_eq!(
         failure_of(called),
         ClientError::RateLimited {
-            retry_after: Some(Duration::from_secs(2))
+            retry_after: Some(Duration::from_secs(2)),
+            detail: Some("provider message".to_owned())
         }
     );
 }
@@ -46,7 +47,12 @@ async fn given_a_429_with_the_quota_type_when_run_then_it_is_quota_exceeded_thro
         &body(None, "insufficient_quota"),
     )
     .await;
-    assert_eq!(failure_of(called), ClientError::QuotaExceeded);
+    assert_eq!(
+        failure_of(called),
+        ClientError::QuotaExceeded {
+            detail: Some("provider message".to_owned())
+        }
+    );
 }
 
 #[tokio::test]
@@ -57,7 +63,12 @@ async fn given_a_429_with_a_quota_code_when_run_then_it_is_quota_exceeded_and_no
         &body(Some("insufficient_quota"), "insufficient_quota"),
     )
     .await;
-    assert_eq!(failure_of(called), ClientError::QuotaExceeded);
+    assert_eq!(
+        failure_of(called),
+        ClientError::QuotaExceeded {
+            detail: Some("provider message".to_owned())
+        }
+    );
 }
 
 #[tokio::test]
@@ -71,7 +82,10 @@ async fn given_a_slow_down_429_without_retry_after_when_run_then_it_is_rate_limi
     .await;
     assert_eq!(
         failure_of(called),
-        ClientError::RateLimited { retry_after: None }
+        ClientError::RateLimited {
+            retry_after: None,
+            detail: Some("provider message".to_owned())
+        }
     );
 }
 
@@ -86,7 +100,8 @@ async fn given_a_503_overloaded_with_a_delay_when_run_then_it_is_unavailable_wit
     assert_eq!(
         failure_of(called),
         ClientError::Unavailable {
-            retry_after: Some(Duration::from_secs(5))
+            retry_after: Some(Duration::from_secs(5)),
+            detail: Some("provider message".to_owned())
         }
     );
 }
@@ -108,7 +123,12 @@ async fn given_a_policy_code_over_http_when_run_then_the_content_is_blocked() {
         &body(Some("bio_policy"), "invalid_request_error"),
     )
     .await;
-    assert_eq!(failure_of(called), ClientError::ContentBlocked);
+    assert_eq!(
+        failure_of(called),
+        ClientError::ContentBlocked {
+            detail: Some("provider message".to_owned())
+        }
+    );
 }
 
 #[tokio::test]
@@ -116,11 +136,15 @@ async fn given_the_generic_statuses_when_run_then_the_generic_table_decides() {
     let invalid = body(Some("invalid_api_key"), "invalid_request_error");
     assert_eq!(
         failure_of(refused("401 Unauthorized", &[], &invalid).await),
-        ClientError::Authentication
+        ClientError::Authentication {
+            detail: Some("provider message".to_owned())
+        }
     );
     assert_eq!(
         failure_of(refused("403 Forbidden", &[], &invalid).await),
-        ClientError::PermissionDenied
+        ClientError::PermissionDenied {
+            detail: Some("provider message".to_owned())
+        }
     );
     let rejected = failure_of(
         refused(

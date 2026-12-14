@@ -157,6 +157,12 @@ async fn given_each_quota_code_on_a_429_when_called_then_the_quota_is_exceeded()
     ] {
         let body = json!({"error": {"message": "m", "type": "billing", "code": code}}).to_string();
         let called = call_refused("429 Too Many Requests", &[], &body).await;
-        assert_eq!(called.error(), &ClientError::QuotaExceeded, "{code}");
+        assert_eq!(
+            called.error(),
+            &ClientError::QuotaExceeded {
+                detail: Some("m".to_owned())
+            },
+            "{code}"
+        );
     }
 }

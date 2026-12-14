@@ -1,4 +1,5 @@
 use br_llm_clients_common_call::{PayloadError, ProviderBlock, ProviderEvent};
+use br_llm_messages::ResponseEnding;
 
 use super::ChatCompletionsDecoder;
 use crate::ending::{Ended, Finish};
@@ -29,7 +30,13 @@ impl ChatCompletionsDecoder {
         };
         self.close_open_block(events);
         self.emit_held_calls(&ended, events)?;
-        events.push(ProviderEvent::Stop(ended.ending(self.refusal_seen)));
+        let ending = ended.ending(self.refusal.is_some());
+        if ending == ResponseEnding::refusal()
+            && let Some(refusal) = self.refusal.take().filter(|text| !text.trim().is_empty())
+        {
+            events.push(ProviderEvent::StopDetail(refusal));
+        }
+        events.push(ProviderEvent::Stop(ending));
         Ok(())
     }
 

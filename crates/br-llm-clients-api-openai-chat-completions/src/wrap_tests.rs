@@ -44,7 +44,8 @@ impl DialectHooks for HostHooks {
     }
 
     fn refine_error(&self, info: &ErrorInfo) -> Option<ClientError> {
-        (info.code() == Some("host_out_of_credit")).then_some(ClientError::QuotaExceeded)
+        (info.code() == Some("host_out_of_credit"))
+            .then_some(ClientError::QuotaExceeded { detail: None })
     }
 }
 
@@ -73,14 +74,14 @@ fn given_a_layered_dialect_built_from_the_re_exports_when_used_then_the_hooks_ch
         .with_code("host_out_of_credit");
     assert_eq!(
         layered.refine_error(&info),
-        Some(ClientError::QuotaExceeded)
+        Some(ClientError::QuotaExceeded { detail: None })
     );
     let quota = ErrorInfo::new("body")
         .with_status(429)
         .with_code("insufficient_quota");
     assert_eq!(
         layered.refine_error(&quota),
-        Some(ClientError::QuotaExceeded)
+        Some(ClientError::QuotaExceeded { detail: None })
     );
     assert_eq!(
         layered.error_code(&json!({"error": {"code": "c"}}).to_string()),
