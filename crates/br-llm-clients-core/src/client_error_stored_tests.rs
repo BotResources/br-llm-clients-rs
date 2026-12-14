@@ -9,38 +9,43 @@ use crate::reasoning::ReasoningLevel;
 fn spelled() -> Vec<(ClientError, Value)> {
     vec![
         (
-            ClientError::ModelNotFound,
+            ClientError::ModelNotFound { detail: None },
             json!({"type": "model_not_found"}),
         ),
         (
-            ClientError::ModelNotAccessible,
+            ClientError::ModelNotAccessible { detail: None },
             json!({"type": "model_not_accessible"}),
         ),
         (
-            ClientError::Authentication,
+            ClientError::Authentication { detail: None },
             json!({"type": "authentication"}),
         ),
         (
-            ClientError::PermissionDenied,
+            ClientError::PermissionDenied { detail: None },
             json!({"type": "permission_denied"}),
         ),
         (
-            ClientError::ContextTooLong { limit: Some(9) },
+            ClientError::ContextTooLong {
+                limit: Some(9),
+                detail: None,
+            },
             json!({"type": "context_too_long", "limit": 9}),
         ),
         (
-            ClientError::ContentBlocked,
+            ClientError::ContentBlocked { detail: None },
             json!({"type": "content_blocked"}),
         ),
         (
             ClientError::ReplyUnusable {
                 ending: ResponseEnding::output_exhaustion(),
+                max_output_tokens: None,
             },
             json!({"type": "reply_unusable", "ending": {"type": "output_exhaustion"}}),
         ),
         (
             ClientError::ReplyUnusable {
                 ending: ResponseEnding::unclassified("odd").unwrap(),
+                max_output_tokens: None,
             },
             json!({"type": "reply_unusable", "ending": {"type": "unclassified", "reason": "odd"}}),
         ),
@@ -51,17 +56,21 @@ fn spelled() -> Vec<(ClientError, Value)> {
             json!({"type": "invalid_messages", "reason": "r"}),
         ),
         (
-            ClientError::QuotaExceeded,
+            ClientError::QuotaExceeded { detail: None },
             json!({"type": "quota_exceeded"}),
         ),
         (
             ClientError::RateLimited {
                 retry_after: Some(Duration::new(3, 7)),
+                detail: None,
             },
             json!({"type": "rate_limited", "retry_after": {"secs": 3, "nanos": 7}}),
         ),
         (
-            ClientError::Unavailable { retry_after: None },
+            ClientError::Unavailable {
+                retry_after: None,
+                detail: None,
+            },
             json!({"type": "unavailable"}),
         ),
         (
@@ -227,9 +236,10 @@ fn given_types_without_display_when_the_error_is_shown_then_the_text_uses_their_
         "the model does not take images of type image/gif"
     );
     let unusable = ClientError::ReplyUnusable {
-        ending: ResponseEnding::output_exhaustion(),
+        ending: ResponseEnding::filtering(),
+        max_output_tokens: None,
     };
-    assert!(unusable.to_string().contains("OutputExhaustion"));
+    assert!(unusable.to_string().contains("Filtering"));
     let duplicate = crate::BuildError::DuplicateToolName {
         name: ToolName::new("search").unwrap(),
     };

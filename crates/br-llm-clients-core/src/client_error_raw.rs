@@ -4,35 +4,62 @@ use br_llm_messages::{MediaType, ResponseEnding, ToolName};
 
 use crate::client_error::{ClientError, LimitKind};
 use crate::duration::present_duration;
+use crate::max_output_tokens::MaxOutputTokens;
 use crate::reasoning::ReasoningLevel;
 use crate::schema::present;
 
 #[derive(serde::Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub(crate) enum RawClientError {
-    ModelNotFound {},
-    ModelNotAccessible {},
-    Authentication {},
-    PermissionDenied {},
+    ModelNotFound {
+        #[serde(default, deserialize_with = "present")]
+        detail: Option<String>,
+    },
+    ModelNotAccessible {
+        #[serde(default, deserialize_with = "present")]
+        detail: Option<String>,
+    },
+    Authentication {
+        #[serde(default, deserialize_with = "present")]
+        detail: Option<String>,
+    },
+    PermissionDenied {
+        #[serde(default, deserialize_with = "present")]
+        detail: Option<String>,
+    },
     ContextTooLong {
         #[serde(default, deserialize_with = "present")]
         limit: Option<u64>,
+        #[serde(default, deserialize_with = "present")]
+        detail: Option<String>,
     },
-    ContentBlocked {},
+    ContentBlocked {
+        #[serde(default, deserialize_with = "present")]
+        detail: Option<String>,
+    },
     ReplyUnusable {
         ending: ResponseEnding,
+        #[serde(default, deserialize_with = "present")]
+        max_output_tokens: Option<MaxOutputTokens>,
     },
     InvalidMessages {
         reason: String,
     },
-    QuotaExceeded {},
+    QuotaExceeded {
+        #[serde(default, deserialize_with = "present")]
+        detail: Option<String>,
+    },
     RateLimited {
         #[serde(default, deserialize_with = "present_duration")]
         retry_after: Option<Duration>,
+        #[serde(default, deserialize_with = "present")]
+        detail: Option<String>,
     },
     Unavailable {
         #[serde(default, deserialize_with = "present_duration")]
         retry_after: Option<Duration>,
+        #[serde(default, deserialize_with = "present")]
+        detail: Option<String>,
     },
     StreamTruncated {},
     Transport {},
@@ -87,17 +114,39 @@ pub(crate) enum RawClientError {
 impl From<RawClientError> for ClientError {
     fn from(raw: RawClientError) -> Self {
         match raw {
-            RawClientError::ModelNotFound {} => ClientError::ModelNotFound,
-            RawClientError::ModelNotAccessible {} => ClientError::ModelNotAccessible,
-            RawClientError::Authentication {} => ClientError::Authentication,
-            RawClientError::PermissionDenied {} => ClientError::PermissionDenied,
-            RawClientError::ContextTooLong { limit } => ClientError::ContextTooLong { limit },
-            RawClientError::ContentBlocked {} => ClientError::ContentBlocked,
-            RawClientError::ReplyUnusable { ending } => ClientError::ReplyUnusable { ending },
+            RawClientError::ModelNotFound { detail } => ClientError::ModelNotFound { detail },
+            RawClientError::ModelNotAccessible { detail } => {
+                ClientError::ModelNotAccessible { detail }
+            }
+            RawClientError::Authentication { detail } => ClientError::Authentication { detail },
+            RawClientError::PermissionDenied { detail } => ClientError::PermissionDenied { detail },
+            RawClientError::ContextTooLong { limit, detail } => {
+                ClientError::ContextTooLong { limit, detail }
+            }
+            RawClientError::ContentBlocked { detail } => ClientError::ContentBlocked { detail },
+            RawClientError::ReplyUnusable {
+                ending,
+                max_output_tokens,
+            } => ClientError::ReplyUnusable {
+                ending,
+                max_output_tokens,
+            },
             RawClientError::InvalidMessages { reason } => ClientError::InvalidMessages { reason },
-            RawClientError::QuotaExceeded {} => ClientError::QuotaExceeded,
-            RawClientError::RateLimited { retry_after } => ClientError::RateLimited { retry_after },
-            RawClientError::Unavailable { retry_after } => ClientError::Unavailable { retry_after },
+            RawClientError::QuotaExceeded { detail } => ClientError::QuotaExceeded { detail },
+            RawClientError::RateLimited {
+                retry_after,
+                detail,
+            } => ClientError::RateLimited {
+                retry_after,
+                detail,
+            },
+            RawClientError::Unavailable {
+                retry_after,
+                detail,
+            } => ClientError::Unavailable {
+                retry_after,
+                detail,
+            },
             RawClientError::StreamTruncated {} => ClientError::StreamTruncated,
             RawClientError::Transport {} => ClientError::Transport,
             RawClientError::ReasoningNotSupported { level, reason } => {

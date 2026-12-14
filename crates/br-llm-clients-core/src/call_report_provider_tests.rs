@@ -51,7 +51,7 @@ fn given_an_outcome_of_the_previous_schema_when_loaded_then_its_report_has_no_pr
     assert_eq!(loaded.report().model().map(|m| m.as_str()), Some("m"));
     assert_eq!(
         serde_json::to_value(&loaded).unwrap()["schema"],
-        json!("br-llm-clients-core/3")
+        json!("br-llm-clients-core/4")
     );
 }
 

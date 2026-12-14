@@ -93,8 +93,8 @@ fn given_a_report_with_only_the_total_duration_when_read_then_every_other_item_i
 
 #[test]
 fn given_an_outcome_when_taken_apart_then_report_and_result_come_out() {
-    let outcome = CallOutcome::failure(report(), ClientError::Authentication);
+    let outcome = CallOutcome::failure(report(), ClientError::Authentication { detail: None });
     let (report, result) = outcome.into_parts();
     assert_eq!(report.total_duration(), Duration::from_millis(900));
-    assert_eq!(result, Err(ClientError::Authentication));
+    assert_eq!(result, Err(ClientError::Authentication { detail: None }));
 }

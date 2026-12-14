@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use crate::call_outcome::CallOutcome;
 use crate::call_report::CallReport;
 use crate::client_error::ClientError;
-use crate::schema::{self, LoadError, SCHEMA_VERSION};
+use crate::schema::{self, LoadError, SCHEMA_VERSION, Schema};
 
 #[derive(Serialize)]
 struct StoredCallOutcome<'a> {
@@ -111,6 +111,19 @@ fn assemble(report: CallReport, raw: RawResult) -> Result<CallOutcome, LoadError
     }
 }
 
+fn refuse_error_keys(schema: Schema, error: Option<&ClientError>) -> Result<(), LoadError> {
+    let Some(error) = error else {
+        return Ok(());
+    };
+    schema::refuse_in_previous(schema, Schema::Current, "detail", error.holds_detail())?;
+    schema::refuse_in_previous(
+        schema,
+        Schema::Current,
+        "max_output_tokens",
+        error.holds_max_output_tokens(),
+    )
+}
+
 struct OutcomeVisitor;
 
 impl<'de> Visitor<'de> for OutcomeVisitor {
@@ -139,8 +152,13 @@ impl<'de> Visitor<'de> for OutcomeVisitor {
         let schema = schema.ok_or_else(|| de::Error::missing_field("schema"))?;
         let schema = schema::check(&schema).map_err(de::Error::custom)?;
         let report = report.ok_or_else(|| de::Error::missing_field("report"))?;
-        schema::refuse_in_previous(schema, "provider", report.provider().is_some())
-            .map_err(de::Error::custom)?;
+        schema::refuse_in_previous(
+            schema,
+            Schema::Previous,
+            "provider",
+            report.provider().is_some(),
+        )
+        .map_err(de::Error::custom)?;
         let result = result.ok_or_else(|| de::Error::missing_field("result"))?;
         if let Some(key) = unknown {
             return Err(de::Error::unknown_field(
@@ -154,6 +172,7 @@ impl<'de> Visitor<'de> for OutcomeVisitor {
                 &["status", "response", "error"],
             ));
         }
+        refuse_error_keys(schema, result.error.as_ref()).map_err(de::Error::custom)?;
         assemble(report, result).map_err(de::Error::custom)
     }
 }

@@ -3,32 +3,92 @@ use std::time::Duration;
 use br_llm_messages::{MediaType, ResponseEnding, ToolName};
 
 use crate::client_error::{ClientError, LimitKind};
+use crate::max_output_tokens::MaxOutputTokens;
 use crate::reasoning::ReasoningLevel;
 
-pub(crate) fn every_case() -> Vec<ClientError> {
+fn said(text: &str) -> Option<String> {
+    Some(text.to_owned())
+}
+
+pub(crate) fn with_provider_words() -> Vec<ClientError> {
     vec![
-        ClientError::ModelNotFound,
-        ClientError::ModelNotAccessible,
-        ClientError::Authentication,
-        ClientError::PermissionDenied,
+        ClientError::ModelNotFound {
+            detail: said("model: claude-x"),
+        },
+        ClientError::ModelNotAccessible {
+            detail: said("no access to this model"),
+        },
+        ClientError::Authentication {
+            detail: said("invalid x-api-key"),
+        },
+        ClientError::PermissionDenied {
+            detail: said("not allowed"),
+        },
         ClientError::ContextTooLong {
             limit: Some(200_000),
+            detail: said("prompt is too long: 210000 tokens > 200000 maximum"),
         },
-        ClientError::ContextTooLong { limit: None },
-        ClientError::ContentBlocked,
+        ClientError::ContentBlocked {
+            detail: said("cyber: the request asks for malware"),
+        },
         ClientError::ReplyUnusable {
             ending: ResponseEnding::output_exhaustion(),
+            max_output_tokens: Some(MaxOutputTokens::new(8192).unwrap()),
+        },
+        ClientError::QuotaExceeded {
+            detail: said("Your credit balance is too low"),
+        },
+        ClientError::RateLimited {
+            retry_after: Some(Duration::from_secs(3)),
+            detail: said("Too many requests"),
+        },
+        ClientError::Unavailable {
+            retry_after: None,
+            detail: said("Overloaded"),
+        },
+    ]
+}
+
+pub(crate) fn every_case() -> Vec<ClientError> {
+    let mut cases = with_provider_words();
+    cases.extend(without_provider_words());
+    cases
+}
+
+fn without_provider_words() -> Vec<ClientError> {
+    vec![
+        ClientError::ModelNotFound { detail: None },
+        ClientError::ModelNotAccessible { detail: None },
+        ClientError::Authentication { detail: None },
+        ClientError::PermissionDenied { detail: None },
+        ClientError::ContextTooLong {
+            limit: Some(200_000),
+            detail: None,
+        },
+        ClientError::ContextTooLong {
+            limit: None,
+            detail: None,
+        },
+        ClientError::ContentBlocked { detail: None },
+        ClientError::ReplyUnusable {
+            ending: ResponseEnding::output_exhaustion(),
+            max_output_tokens: None,
         },
         ClientError::InvalidMessages {
             reason: "no".to_owned(),
         },
-        ClientError::QuotaExceeded,
+        ClientError::QuotaExceeded { detail: None },
         ClientError::RateLimited {
             retry_after: Some(Duration::from_secs(3)),
+            detail: None,
         },
-        ClientError::RateLimited { retry_after: None },
+        ClientError::RateLimited {
+            retry_after: None,
+            detail: None,
+        },
         ClientError::Unavailable {
             retry_after: Some(Duration::from_millis(1500)),
+            detail: None,
         },
         ClientError::StreamTruncated,
         ClientError::Transport,
@@ -95,8 +155,14 @@ fn given_every_case_when_round_tripped_then_identical() {
 #[test]
 fn given_every_case_when_asked_then_only_the_five_transient_ones_say_a_retry_could_help() {
     let retryable = [
-        ClientError::RateLimited { retry_after: None },
-        ClientError::Unavailable { retry_after: None },
+        ClientError::RateLimited {
+            retry_after: None,
+            detail: None,
+        },
+        ClientError::Unavailable {
+            retry_after: None,
+            detail: None,
+        },
         ClientError::ProviderFailed {
             status: None,
             code: None,
@@ -115,7 +181,7 @@ fn given_every_case_when_asked_then_only_the_five_transient_ones_say_a_retry_cou
 
 #[test]
 fn given_a_quota_error_when_asked_then_waiting_is_not_advised() {
-    assert!(!ClientError::QuotaExceeded.is_retryable());
+    assert!(!ClientError::QuotaExceeded { detail: None }.is_retryable());
 }
 
 #[test]
@@ -160,7 +226,11 @@ fn given_a_stored_error_with_an_unknown_field_when_loaded_then_refused() {
 
 #[test]
 fn given_the_absent_optional_items_when_stored_then_they_are_left_out() {
-    let json = serde_json::to_value(ClientError::RateLimited { retry_after: None }).unwrap();
+    let json = serde_json::to_value(ClientError::RateLimited {
+        retry_after: None,
+        detail: None,
+    })
+    .unwrap();
     assert_eq!(json, serde_json::json!({ "type": "rate_limited" }));
 }
 

@@ -94,13 +94,15 @@ fn given_a_retry_after_with_nanos_below_a_second_when_loaded_then_it_comes_back_
     assert_eq!(
         load_error("rate_limited", stored.clone()),
         Ok(crate::ClientError::RateLimited {
-            retry_after: Some(expected)
+            retry_after: Some(expected),
+            detail: None
         })
     );
     assert_eq!(
         load_error("unavailable", stored.clone()),
         Ok(crate::ClientError::Unavailable {
-            retry_after: Some(expected)
+            retry_after: Some(expected),
+            detail: None
         })
     );
     for (kind, error) in [
@@ -108,12 +110,14 @@ fn given_a_retry_after_with_nanos_below_a_second_when_loaded_then_it_comes_back_
             "rate_limited",
             crate::ClientError::RateLimited {
                 retry_after: Some(expected),
+                detail: None,
             },
         ),
         (
             "unavailable",
             crate::ClientError::Unavailable {
                 retry_after: Some(expected),
+                detail: None,
             },
         ),
     ] {

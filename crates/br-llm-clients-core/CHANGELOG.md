@@ -7,7 +7,15 @@ separately from the other crates of the repository. Format follows
 Release headings are plain `## X.Y.Z` — the release pipeline greps that exact
 form to decide whether a version ships.
 
-## Unreleased
+## 0.7.0
+
+### Changed
+
+- Breaking, `ClientError`. `ModelNotFound`, `ModelNotAccessible`, `Authentication`, `PermissionDenied`, `ContentBlocked` and `QuotaExceeded` are no longer unit variants: each holds `detail: Option<String>`. `ContextTooLong`, `RateLimited` and `Unavailable` gain the same field. `detail` is the provider's own explanation, verbatim and trimmed, never written by this library; it is `None` when the provider gave none. The `Display` appends `: {detail}` when present. Retryability is unchanged.
+- Breaking, `ClientError::ReplyUnusable` gains `max_output_tokens: Option<MaxOutputTokens>`, the output limit of the call when the reply ran out of it. The `Display` names it: `the reply holds nothing usable: the output limit max_output_tokens (8192) was reached`. Any other ending shows as before, with the provider's own stop reason (for example `model_context_window_exceeded`): this library writes no sentence for a provider's stop reason.
+- The `Display` of `ProviderRejected` and `ProviderFailed` shows the code beside the status: `rejected by the provider (HTTP 424, ModelErrorException): ...`.
+- Breaking, the stored schema is `br-llm-clients-core/4` (`SCHEMA_VERSION`). `detail` and `max_output_tokens` are optional members, left out when `None`; an explicit `null` is refused. Documents of `br-llm-clients-core/3` and `br-llm-clients-core/2` are still read, and a stored error in them that holds `detail` or `max_output_tokens` is refused, naming the key and the schema. A reader of 0.6.0 refuses every `/4` document.
+- Breaking, contract of the client libraries (no code in this crate): a reply that ends with `refusal` is always `ContentBlocked`, whatever it holds — text, a tool call or a structured value — and its `detail` is the reason the provider gives with the refusal. A client library also removes from the `detail` the masked form of a credential that its provider writes back in its message.
 
 ## 0.6.0
 

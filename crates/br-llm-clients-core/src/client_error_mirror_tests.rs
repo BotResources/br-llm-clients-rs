@@ -7,24 +7,51 @@ use crate::client_error_tests::every_case;
 
 fn mirror(error: &ClientError) -> RawClientError {
     match error {
-        ClientError::ModelNotFound => RawClientError::ModelNotFound {},
-        ClientError::ModelNotAccessible => RawClientError::ModelNotAccessible {},
-        ClientError::Authentication => RawClientError::Authentication {},
-        ClientError::PermissionDenied => RawClientError::PermissionDenied {},
-        ClientError::ContextTooLong { limit } => RawClientError::ContextTooLong { limit: *limit },
-        ClientError::ContentBlocked => RawClientError::ContentBlocked {},
-        ClientError::ReplyUnusable { ending } => RawClientError::ReplyUnusable {
+        ClientError::ModelNotFound { detail } => RawClientError::ModelNotFound {
+            detail: detail.clone(),
+        },
+        ClientError::ModelNotAccessible { detail } => RawClientError::ModelNotAccessible {
+            detail: detail.clone(),
+        },
+        ClientError::Authentication { detail } => RawClientError::Authentication {
+            detail: detail.clone(),
+        },
+        ClientError::PermissionDenied { detail } => RawClientError::PermissionDenied {
+            detail: detail.clone(),
+        },
+        ClientError::ContextTooLong { limit, detail } => RawClientError::ContextTooLong {
+            limit: *limit,
+            detail: detail.clone(),
+        },
+        ClientError::ContentBlocked { detail } => RawClientError::ContentBlocked {
+            detail: detail.clone(),
+        },
+        ClientError::ReplyUnusable {
+            ending,
+            max_output_tokens,
+        } => RawClientError::ReplyUnusable {
             ending: ending.clone(),
+            max_output_tokens: *max_output_tokens,
         },
         ClientError::InvalidMessages { reason } => RawClientError::InvalidMessages {
             reason: reason.clone(),
         },
-        ClientError::QuotaExceeded => RawClientError::QuotaExceeded {},
-        ClientError::RateLimited { retry_after } => RawClientError::RateLimited {
-            retry_after: *retry_after,
+        ClientError::QuotaExceeded { detail } => RawClientError::QuotaExceeded {
+            detail: detail.clone(),
         },
-        ClientError::Unavailable { retry_after } => RawClientError::Unavailable {
+        ClientError::RateLimited {
+            retry_after,
+            detail,
+        } => RawClientError::RateLimited {
             retry_after: *retry_after,
+            detail: detail.clone(),
+        },
+        ClientError::Unavailable {
+            retry_after,
+            detail,
+        } => RawClientError::Unavailable {
+            retry_after: *retry_after,
+            detail: detail.clone(),
         },
         ClientError::StreamTruncated => RawClientError::StreamTruncated {},
         ClientError::Transport => RawClientError::Transport {},
