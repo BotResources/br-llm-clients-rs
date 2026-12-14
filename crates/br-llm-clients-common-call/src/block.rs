@@ -1,12 +1,14 @@
 use std::collections::VecDeque;
 
-use br_llm_clients_core::IdSource;
+use br_llm_clients_core::{ClientError, IdSource};
 use br_llm_messages::{
     BlockId, BlockStart, CompactionBlock, DeltaOp, EntryId, ExternalId, Finalization, OpaqueJson,
     ReplayFormat, ReplayMaterial, ResponseDelta, ToolName, TurnId,
 };
 
+use crate::failure_map::malformed;
 use crate::judge::{Held, Json};
+use crate::provider_event::ProviderBlock;
 
 #[derive(Clone)]
 pub(crate) enum Kind {
@@ -22,6 +24,23 @@ pub(crate) enum Kind {
         summary: String,
         replay: Option<ReplayMaterial>,
     },
+}
+
+impl Kind {
+    pub(crate) fn of(block: ProviderBlock) -> Result<Self, ClientError> {
+        Ok(match block {
+            ProviderBlock::Text => Kind::Text,
+            ProviderBlock::Thinking => Kind::Thinking,
+            ProviderBlock::RedactedThinking => Kind::Redacted,
+            ProviderBlock::Structured => Kind::Structured,
+            ProviderBlock::ToolCall { name, id } => {
+                let name = ToolName::new(name)
+                    .map_err(|_| malformed("the name of a tool call is not valid"))?;
+                let external_id = id.and_then(|id| ExternalId::new(id).ok());
+                Kind::ToolCall { name, external_id }
+            }
+        })
+    }
 }
 
 #[derive(Clone)]

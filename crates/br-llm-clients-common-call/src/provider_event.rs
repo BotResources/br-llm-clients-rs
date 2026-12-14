@@ -50,6 +50,9 @@ pub enum ProviderEvent {
         key: String,
     },
     Stop(ResponseEnding),
+    // The provider's own words on why the reply stopped, verbatim (Anthropic's
+    // stop_details of a refusal). A blocked reply carries them as its detail.
+    StopDetail(String),
     Usage(Usage),
     Model(String),
     ResponseId(String),

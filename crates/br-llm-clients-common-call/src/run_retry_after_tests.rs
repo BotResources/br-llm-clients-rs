@@ -50,7 +50,10 @@ async fn given_the_delay_headers_when_a_429_is_refused_then_the_millisecond_head
         let error = refused(&dialect, "429 Slow", headers).await;
         assert_eq!(
             error,
-            ClientError::RateLimited { retry_after: delay },
+            ClientError::RateLimited {
+                retry_after: delay,
+                detail: None
+            },
             "{headers:?}"
         );
         assert_eq!(dialect.seen_infos()[0].retry_after(), delay, "{headers:?}");
@@ -64,7 +67,10 @@ async fn given_the_delay_headers_when_a_503_is_refused_then_the_millisecond_head
         let error = refused(&dialect, "503 Busy", headers).await;
         assert_eq!(
             error,
-            ClientError::Unavailable { retry_after: delay },
+            ClientError::Unavailable {
+                retry_after: delay,
+                detail: None
+            },
             "{headers:?}"
         );
     }
@@ -84,7 +90,12 @@ async fn given_the_delay_headers_when_another_status_is_refused_then_the_info_ho
 async fn given_a_dialect_that_gives_a_rate_limit_with_no_delay_when_the_headers_hold_one_then_the_library_sets_it()
  {
     let dialect = Arc::new(ScriptedDialect {
-        refine: Box::new(|_| Some(ClientError::RateLimited { retry_after: None })),
+        refine: Box::new(|_| {
+            Some(ClientError::RateLimited {
+                retry_after: None,
+                detail: None,
+            })
+        }),
         ..ScriptedDialect::default()
     });
     let error = refused(
@@ -96,7 +107,8 @@ async fn given_a_dialect_that_gives_a_rate_limit_with_no_delay_when_the_headers_
     assert_eq!(
         error,
         ClientError::RateLimited {
-            retry_after: millis(1500)
+            retry_after: millis(1500),
+            detail: None
         }
     );
 }

@@ -167,6 +167,6 @@ async fn given_a_structured_request_whose_reply_holds_only_a_compaction_when_it_
     .await;
     assert_eq!(
         called.outcome.result().err(),
-        Some(&ClientError::ContentBlocked)
+        Some(&ClientError::ContentBlocked { detail: None })
     );
 }

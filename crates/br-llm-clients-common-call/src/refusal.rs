@@ -23,16 +23,23 @@ pub(crate) async fn refusal_info(
 ) -> ErrorInfo {
     let status = response.status();
     let delay = response.retry_after_ms().or_else(|| response.retry_after());
-    let info = match response.body_mut().collect(REFUSAL_BODY_CAP).await {
+    let collected = response.body_mut().collect(REFUSAL_BODY_CAP).await;
+    let info = match collected {
         Ok(mut collected) => {
             let secrets = cache.in_effect(spec);
             if collected.cut {
                 secrets.trim_cut(&mut collected.bytes);
             }
             let text = secrets.clean(&String::from_utf8_lossy(&collected.bytes));
-            let info = ErrorInfo::new(text.as_str()).with_status(status);
-            match spec.dialect.error_code(&text) {
-                Some(code) => info.with_code(code),
+            let mut info = ErrorInfo::new(text.as_str()).with_status(status);
+            if let Some(message) = spec.dialect.error_message(&text) {
+                info = info.with_message(&secrets.clean(&message));
+            }
+            if let Some(code) = spec.dialect.error_code(&text) {
+                info = info.with_code(secrets.clean(&code));
+            }
+            match spec.dialect.error_code_of(response.headers(), &text) {
+                Some(fallback) => info.with_fallback_code(secrets.clean(&fallback)),
                 None => info,
             }
         }

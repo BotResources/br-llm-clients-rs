@@ -9,6 +9,20 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.8.0
+
+Opens the line 0.8 (Libraries registry: minor 0.8 of `br-llm-clients-mock`).
+
+### Changed
+
+- Breaking, the dependency. The mock moves to `br-llm-clients-core` 0.7, pinned by the git tag `br-llm-clients-core/v0.7.0`. An importer moves its own pin of core to that tag. `br-llm-messages` stays 2.2. Code that builds or matches the cases of `ClientError` that gain a field in core 0.7 changes.
+- Breaking, a success that ends with `refusal` gives `ContentBlocked` with no detail, whatever it holds: text, a runtime tool call, a structured value or any other block. It was served as a response when it held text, a tool call or a structured value. Its ending is no longer corrected to `tool_use` when it holds a runtime tool call, in the deltas and in `derive_deltas` too. The rule of `filtering` is unchanged.
+- Any `ClientError` in a failure, a cut or a broken stream is given as it is, with any detail and any `MaxOutputTokens`.
+
+### Added
+
+- The `ReplyUnusable` of a success that ends with `output_exhaustion` carries the `MaxOutputTokens` of the settings of the handle that makes the call.
+
 ## 0.7.0
 
 Opens the line 0.7 (Libraries registry: minor 0.7 of `br-llm-clients-mock`).

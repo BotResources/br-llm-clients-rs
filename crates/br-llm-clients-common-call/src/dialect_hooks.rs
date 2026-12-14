@@ -22,6 +22,20 @@ pub trait DialectHooks: Send + Sync {
         inner
     }
 
+    // Called with the inner dialect's header code (see `Dialect::error_code_of`).
+    fn error_code_of(
+        &self,
+        _headers: &Headers,
+        _body: &str,
+        inner: Option<String>,
+    ) -> Option<String> {
+        inner
+    }
+
+    fn error_message(&self, _body: &str, inner: Option<String>) -> Option<String> {
+        inner
+    }
+
     fn refine_error(&self, _info: &ErrorInfo) -> Option<ClientError> {
         None
     }

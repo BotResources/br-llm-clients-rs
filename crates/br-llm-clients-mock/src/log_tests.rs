@@ -40,7 +40,11 @@ fn given_a_finished_success_when_logged_then_the_state_holds_a_copy_of_the_outco
 #[test]
 fn given_a_finished_error_when_logged_then_the_state_holds_a_copy_of_the_outcome() {
     let client = mock();
-    client.push_reply(Reply::failure(ClientError::QuotaExceeded).build().unwrap());
+    client.push_reply(
+        Reply::failure(ClientError::QuotaExceeded { detail: None })
+            .build()
+            .unwrap(),
+    );
     let (outcome, _) = run(&client, &request());
     assert_eq!(client.log()[0].state(), &CallState::Failed(outcome));
 }

@@ -178,9 +178,9 @@ fn given_a_response_with_a_runtime_call_and_the_ending_tool_use_when_derived_the
 #[test]
 fn given_a_response_with_a_runtime_call_and_another_ending_when_derived_then_completed_carries_tool_use()
  {
+    // A refusal keeps its ending: it is blocked, never served (core 0.7).
     for ending in [
         ResponseEnding::finished(),
-        ResponseEnding::refusal(),
         ResponseEnding::output_exhaustion(),
     ] {
         let response = response_of(

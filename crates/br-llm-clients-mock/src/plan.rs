@@ -129,7 +129,7 @@ fn success_plan(
     let completed = deltas.pop();
     let response_report = report.report(response.usage().cloned(), response.model().cloned());
     let capabilities = call.tracker.shared().capabilities();
-    match response_check::check(capabilities, call.request, &response) {
+    match response_check::check(capabilities, call.settings, call.request, &response) {
         Err(error) => Ok((
             deltas,
             Ending::Outcome(Box::new(outcomes::failed(response_report, error))),

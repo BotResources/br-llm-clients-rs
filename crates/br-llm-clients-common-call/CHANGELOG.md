@@ -9,6 +9,27 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.5.0
+
+Opens the line 0.5 (Libraries registry: minor 0.5 of `br-llm-clients-common-call`).
+
+### Changed
+
+- Breaking, the dependencies. The library moves to `br-llm-clients-core` 0.7, pinned by the git tag `br-llm-clients-core/v0.7.0`. `br-llm-messages` stays 2.2. A dialect or a `DialectHooks` written for 0.4 compiles once it builds and matches the cases of `ClientError` as core 0.7 defines them.
+- Breaking, the judgement. A reply that ends with `refusal` is `ContentBlocked` whatever it holds: text, a tool call, a structured value, or JSON that is incomplete or not valid. It was a `ModelResponse` when it held text, a tool call or a structured value. It is decided first, after the refusal of `provider_continuation`. The rule of `filtering` is unchanged.
+- The cases of `ClientError` that carry a `detail` get the message of the provider: from a refusal by status, from an `Error` event, or from a `StopDetail` event for the `ContentBlocked` of the judgement. A detail that the dialect set is kept. The library writes no detail of its own. The message is cleaned of the secrets in effect before `refine_error` sees it, and the detail again before the outcome is returned. The case that a failure gives, and whether a retry could help, are unchanged.
+- `ReplyUnusable` with the ending `output_exhaustion` carries the `max_output_tokens` of the dialect. With any other ending it carries none.
+- The code that `error_code` gives for a refusal by status is cleaned of the secrets in effect.
+
+### Added
+
+- `ErrorInfo::with_message` and `ErrorInfo::message`: the message of the error, without the white space at its ends. A blank message is no message.
+- `Dialect::error_message` (default: nothing): the message of a refusal body or of the text of an error event. When the decoder of a stream sets no message, the library asks it on the cleaned text of the event.
+- `Dialect::error_code_of` (default: nothing): a code that the provider writes outside the body, such as in a header. It is the code of `ProviderRejected` and `ProviderFailed` when the body gives none, and nothing else: `refine_error` and `encode_after_refusal` never see it, and it never changes the case. It is not asked when the body cannot be collected.
+- `Dialect::max_output_tokens` (default: nothing): the `MaxOutputTokens` that the dialect sends.
+- `DialectHooks::error_message` and `DialectHooks::error_code_of`: they get the answer of the inner dialect, and the defaults keep it. `Layered` asks the inner dialect first, then the hook. `Layered::max_output_tokens` is the answer of the inner dialect.
+- `ProviderEvent::StopDetail`: the reason that the provider gives with the end of the reply. It can come in any order with the other events, also after `Stop`. A second one makes the reply `MalformedResponse`. It sends no delta and changes no `Usage` and no report.
+
 ## 0.4.0
 
 ### Added

@@ -4,8 +4,8 @@ use std::sync::Arc;
 use br_llm_clients_core::{ClientError, ClientRequest, DefaultIdSource, IdSource};
 use br_llm_messages::{
     DeltaOp, EntryId, ExternalId, ModelName, PlainText, ReplayFormat, ReplayMaterial,
-    ReplayPayload, ResponseDelta, ResponseEnding, ResponseMetadata, ResponseMetadataUpdate,
-    ToolName, TurnId, Usage,
+    ReplayPayload, ResponseDelta, ResponseEnding, ResponseMetadata, ResponseMetadataUpdate, TurnId,
+    Usage,
 };
 
 use crate::block::{Block, Emit, Kind, Op};
@@ -24,6 +24,7 @@ pub(crate) struct Normalizer {
     answered: Option<ModelName>,
     started: bool,
     stop: Option<ResponseEnding>,
+    stop_detail: Option<String>,
     usage: Option<Usage>,
     model: Option<ModelName>,
 }
@@ -44,6 +45,7 @@ impl Normalizer {
             answered,
             started: false,
             stop: None,
+            stop_detail: None,
             usage: None,
             model: None,
         }
@@ -58,6 +60,10 @@ impl Normalizer {
 
     pub(crate) fn stop(&self) -> Option<&ResponseEnding> {
         self.stop.as_ref()
+    }
+
+    pub(crate) fn stop_detail(&self) -> Option<&str> {
+        self.stop_detail.as_deref()
     }
 
     pub(crate) fn usage(&self) -> Option<&Usage> {
@@ -93,6 +99,11 @@ impl Normalizer {
         match event {
             ProviderEvent::Error(_) | ProviderEvent::Complete | ProviderEvent::RawUsage(_) => {}
             ProviderEvent::Stop(ending) => self.set_stop(ending, &mut out)?,
+            ProviderEvent::StopDetail(text) => {
+                if self.stop_detail.replace(text).is_some() {
+                    return Err(malformed("the provider gave a second stop detail"));
+                }
+            }
             ProviderEvent::Usage(usage) => {
                 self.begin(&mut out);
                 self.usage = Some(usage.clone());
@@ -203,7 +214,7 @@ impl Normalizer {
         if self.open.contains_key(&key) {
             return Err(malformed("a block was started for a key that is open"));
         }
-        let kind = kind_of(block)?;
+        let kind = Kind::of(block)?;
         self.begin(out);
         let index = self.settled.len().saturating_add(self.pending.len());
         self.open.insert(key.clone(), index);
@@ -284,19 +295,4 @@ impl Normalizer {
             self.pending.pop_front();
         }
     }
-}
-
-fn kind_of(block: ProviderBlock) -> Result<Kind, ClientError> {
-    Ok(match block {
-        ProviderBlock::Text => Kind::Text,
-        ProviderBlock::Thinking => Kind::Thinking,
-        ProviderBlock::RedactedThinking => Kind::Redacted,
-        ProviderBlock::Structured => Kind::Structured,
-        ProviderBlock::ToolCall { name, id } => {
-            let name = ToolName::new(name)
-                .map_err(|_| malformed("the name of a tool call is not valid"))?;
-            let external_id = id.and_then(|id| ExternalId::new(id).ok());
-            Kind::ToolCall { name, external_id }
-        }
-    })
 }

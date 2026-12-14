@@ -27,8 +27,11 @@ impl DerivedDeltas {
     }
 }
 
+// A refusal keeps its ending, so that the check blocks it whatever it holds
+// (br-llm-clients-core 0.7: a reply that ends with `refusal` is `ContentBlocked`).
 pub(crate) fn corrected_ending(response: &ModelResponse) -> ResponseEnding {
-    if response.runtime_calls().next().is_some() {
+    let refused = matches!(response.ending(), ResponseEnding::Refusal { .. });
+    if !refused && response.runtime_calls().next().is_some() {
         ResponseEnding::tool_use()
     } else {
         response.ending().clone()

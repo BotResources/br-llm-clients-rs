@@ -141,7 +141,10 @@ fn given_a_blocked_success_when_called_then_content_blocked_is_given_after_the_d
     let response = response_ending(vec![thinking_content()], ResponseEnding::refusal());
     client.push_reply(Reply::success(response).build().unwrap());
     let (outcome, sink) = run(&client, &request());
-    assert_eq!(error_of(&outcome), ClientError::ContentBlocked);
+    assert_eq!(
+        error_of(&outcome),
+        ClientError::ContentBlocked { detail: None }
+    );
     assert!(!sink.is_empty());
 }
 

@@ -99,11 +99,12 @@ fn given_typed_fields_equal_to_a_secret_when_cleaned_then_they_are_not_changed()
 #[test]
 fn given_cases_without_a_text_when_cleaned_then_they_are_unchanged() {
     let errors = vec![
-        ClientError::Authentication,
+        ClientError::Authentication { detail: None },
         ClientError::Transport,
         ClientError::StreamTruncated,
         ClientError::RateLimited {
             retry_after: Some(std::time::Duration::from_secs(3)),
+            detail: None,
         },
         ClientError::ImageMediaTypeNotSupported {
             media_type: MediaType::Gif,
@@ -115,7 +116,10 @@ fn given_cases_without_a_text_when_cleaned_then_they_are_unchanged() {
 }
 
 fn unusable(ending: ResponseEnding) -> ClientError {
-    ClientError::ReplyUnusable { ending }
+    ClientError::ReplyUnusable {
+        ending,
+        max_output_tokens: None,
+    }
 }
 
 fn unclassified(reason: &str) -> ResponseEnding {

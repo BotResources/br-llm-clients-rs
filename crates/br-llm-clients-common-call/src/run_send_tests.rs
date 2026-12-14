@@ -47,7 +47,7 @@ async fn given_an_authorizer_that_has_no_credential_when_run_then_it_is_an_authe
     let spec = spec_with(authorizer, server.endpoint("/v1/test"));
     assert_eq!(
         failure_of(&spec, &user_request()).await,
-        ClientError::Authentication
+        ClientError::Authentication { detail: None }
     );
     assert_eq!(server.count(), 0);
 }
@@ -73,7 +73,7 @@ async fn given_an_invalid_authorization_when_run_then_it_is_an_authentication_er
     );
     assert_eq!(
         failure_of(&spec, &user_request()).await,
-        ClientError::Authentication
+        ClientError::Authentication { detail: None }
     );
     assert_eq!(server.count(), 0);
 }

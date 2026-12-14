@@ -1,14 +1,23 @@
 use br_llm_clients_core::ClientError;
 use br_llm_messages::ResponseEnding;
 
+use crate::error_detail::detail_slot;
 use crate::text_clean::Secrets;
 
-pub(crate) fn clean_error(error: ClientError, secrets: &Secrets) -> ClientError {
+pub(crate) fn clean_error(mut error: ClientError, secrets: &Secrets) -> ClientError {
     let clean = |text: String| secrets.clean(&text);
     let clean_code = |code: Option<String>| code.map(|code| secrets.clean(&code));
+    if let Some(detail) = detail_slot(&mut error) {
+        *detail = detail.take().map(clean);
+        return error;
+    }
     match error {
-        ClientError::ReplyUnusable { ending } => ClientError::ReplyUnusable {
+        ClientError::ReplyUnusable {
+            ending,
+            max_output_tokens,
+        } => ClientError::ReplyUnusable {
             ending: clean_ending(ending, secrets),
+            max_output_tokens,
         },
         ClientError::InvalidMessages { reason } => ClientError::InvalidMessages {
             reason: clean(reason),

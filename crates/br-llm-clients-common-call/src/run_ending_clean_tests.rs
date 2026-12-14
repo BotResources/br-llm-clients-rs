@@ -23,6 +23,7 @@ async fn unusable_reason(reason: String) -> String {
     match failure_of(&spec, &user_request()).await {
         ClientError::ReplyUnusable {
             ending: ResponseEnding::Unclassified { reason, .. },
+            ..
         } => reason,
         other => panic!("not an unusable reply: {other:?}"),
     }
@@ -60,7 +61,10 @@ async fn unusable_sequence(sequence: &str) -> ResponseEnding {
         .with_secrets(vec![Secret::new(LISTED).expect("secret")])
         .with_secret_log(log);
     match failure_of(&spec, &user_request()).await {
-        ClientError::ReplyUnusable { ending } => ending,
+        ClientError::ReplyUnusable {
+            ending,
+            max_output_tokens: None,
+        } => ending,
         other => panic!("not an unusable reply: {other:?}"),
     }
 }

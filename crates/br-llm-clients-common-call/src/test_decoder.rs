@@ -159,6 +159,9 @@ fn parse(line: &str) -> Result<ProviderEvent, PayloadError> {
 }
 
 fn read(line: &str) -> Option<ProviderEvent> {
+    if let Some(text) = line.strip_prefix("detail ") {
+        return Some(ProviderEvent::StopDetail(text.to_owned()));
+    }
     if let Some(json) = line.strip_prefix("raw ") {
         return match serde_json::from_str(json).ok()? {
             serde_json::Value::Object(raw) => Some(ProviderEvent::RawUsage(raw)),

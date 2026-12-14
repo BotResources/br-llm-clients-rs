@@ -2,7 +2,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use br_llm_clients_common_http::Headers;
-use br_llm_clients_core::{ClientError, ClientRequest, OutputMode, RenderedHistory};
+use br_llm_clients_core::{
+    ClientError, ClientRequest, MaxOutputTokens, OutputMode, RenderedHistory,
+};
 
 use crate::dialect::Dialect;
 use crate::encoded_request::EncodedRequest;
@@ -31,6 +33,7 @@ pub(crate) struct ScriptedDialect {
     pub(crate) end: EndScript,
     pub(crate) after_refusal: AfterRefusal,
     pub(crate) after_refusal_calls: AtomicUsize,
+    pub(crate) max_output_tokens: Option<MaxOutputTokens>,
 }
 
 impl Default for ScriptedDialect {
@@ -51,6 +54,7 @@ impl Default for ScriptedDialect {
             end: EndScript::Events(Vec::new()),
             after_refusal: Box::new(|_| None),
             after_refusal_calls: AtomicUsize::new(0),
+            max_output_tokens: None,
         }
     }
 }
@@ -114,6 +118,16 @@ impl Dialect for ScriptedDialect {
         let (_, after) = body.split_once("\"code\":\"")?;
         let (code, _) = after.split_once('"')?;
         Some(code.to_owned())
+    }
+
+    fn error_message(&self, body: &str) -> Option<String> {
+        let (_, after) = body.split_once("\"message\":\"")?;
+        let (message, _) = after.split_once('"')?;
+        Some(message.to_owned())
+    }
+
+    fn max_output_tokens(&self) -> Option<MaxOutputTokens> {
+        self.max_output_tokens
     }
 
     fn refine_error(&self, info: &ErrorInfo) -> Option<ClientError> {

@@ -75,12 +75,19 @@ fn given_json_that_is_incomplete_when_judged_then_the_stop_reason_decides() {
         Held::Structured(Json::Incomplete),
     ] {
         let held = [text(), incomplete];
-        assert_eq!(plain(&held, filtering()), Err(ClientError::ContentBlocked));
-        assert_eq!(plain(&held, refusal()), Err(ClientError::ContentBlocked));
+        assert_eq!(
+            plain(&held, filtering()),
+            Err(ClientError::ContentBlocked { detail: None })
+        );
+        assert_eq!(
+            plain(&held, refusal()),
+            Err(ClientError::ContentBlocked { detail: None })
+        );
         assert_eq!(
             plain(&held, exhausted()),
             Err(ClientError::ReplyUnusable {
-                ending: exhausted()
+                ending: exhausted(),
+                max_output_tokens: None
             })
         );
         for stop in [finished(), tool_use(), stop_seq(), other()] {
@@ -90,11 +97,15 @@ fn given_json_that_is_incomplete_when_judged_then_the_stop_reason_decides() {
 }
 
 #[test]
-fn given_json_that_is_not_valid_when_judged_then_the_reply_is_malformed_whatever_the_stop_reason() {
+fn given_json_that_is_not_valid_when_judged_then_the_reply_is_malformed_unless_refused() {
     let held = [Held::ToolCall(Json::Malformed("bad".to_owned()))];
-    for stop in [finished(), exhausted(), filtering(), refusal(), tool_use()] {
+    for stop in [finished(), exhausted(), filtering(), tool_use()] {
         assert!(is_malformed(&plain(&held, stop.clone())), "{stop:?}");
     }
+    assert_eq!(
+        plain(&held, refusal()),
+        Err(ClientError::ContentBlocked { detail: None })
+    );
 }
 
 #[test]
@@ -106,7 +117,8 @@ fn given_incomplete_and_invalid_json_together_when_judged_then_incomplete_is_jud
     assert_eq!(
         plain(&held, exhausted()),
         Err(ClientError::ReplyUnusable {
-            ending: exhausted()
+            ending: exhausted(),
+            max_output_tokens: None
         })
     );
 }
@@ -123,7 +135,10 @@ fn given_a_reply_with_nothing_usable_when_judged_then_it_is_unusable_with_the_st
         for stop in [finished(), exhausted(), stop_seq(), other(), tool_use()] {
             assert_eq!(
                 plain(&held, stop.clone()),
-                Err(ClientError::ReplyUnusable { ending: stop }),
+                Err(ClientError::ReplyUnusable {
+                    ending: stop,
+                    max_output_tokens: None
+                }),
             );
         }
     }
@@ -132,17 +147,48 @@ fn given_a_reply_with_nothing_usable_when_judged_then_it_is_unusable_with_the_st
 #[test]
 fn given_a_filtered_reply_with_nothing_usable_when_judged_then_the_content_is_blocked() {
     for held in [vec![], vec![blank()], vec![Held::Thinking]] {
-        assert_eq!(plain(&held, filtering()), Err(ClientError::ContentBlocked));
-        assert_eq!(plain(&held, refusal()), Err(ClientError::ContentBlocked));
+        assert_eq!(
+            plain(&held, filtering()),
+            Err(ClientError::ContentBlocked { detail: None })
+        );
+        assert_eq!(
+            plain(&held, refusal()),
+            Err(ClientError::ContentBlocked { detail: None })
+        );
     }
 }
 
 #[test]
 fn given_a_filtered_reply_that_holds_something_when_judged_then_it_is_a_normal_step() {
     assert_eq!(plain(&[text()], filtering()), Ok(filtering()));
-    assert_eq!(plain(&[text()], refusal()), Ok(refusal()));
     assert_eq!(plain(&[value()], filtering()), Ok(filtering()));
     assert_eq!(plain(&[call()], filtering()), Ok(tool_use()));
+}
+
+#[test]
+fn given_a_refused_reply_that_holds_something_when_judged_then_the_content_is_blocked() {
+    for held in [
+        vec![text()],
+        vec![call()],
+        vec![value()],
+        vec![text(), call()],
+        vec![Held::Compaction],
+    ] {
+        assert_eq!(
+            plain(&held, refusal()),
+            Err(ClientError::ContentBlocked { detail: None }),
+            "{held:?}"
+        );
+    }
+    for tools in [false, true] {
+        for held in [vec![value()], vec![call()], vec![text()]] {
+            assert_eq!(
+                structured(&held, refusal(), tools),
+                Err(ClientError::ContentBlocked { detail: None }),
+                "{held:?}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -203,11 +249,14 @@ fn given_the_structured_mode_when_tools_are_declared_then_tool_calls_can_come_in
 fn given_the_structured_mode_when_nothing_is_usable_then_unusable_or_blocked_wins_over_malformed() {
     assert_eq!(
         structured(&[Held::Thinking, blank()], finished(), false),
-        Err(ClientError::ReplyUnusable { ending: finished() })
+        Err(ClientError::ReplyUnusable {
+            ending: finished(),
+            max_output_tokens: None
+        })
     );
     assert_eq!(
         structured(&[], filtering(), false),
-        Err(ClientError::ContentBlocked)
+        Err(ClientError::ContentBlocked { detail: None })
     );
 }
 
@@ -216,11 +265,11 @@ fn given_the_structured_mode_when_a_filtered_reply_has_no_value_and_no_call_then
  {
     assert_eq!(
         structured(&[text()], filtering(), false),
-        Err(ClientError::ContentBlocked)
+        Err(ClientError::ContentBlocked { detail: None })
     );
     assert_eq!(
         structured(&[text()], refusal(), true),
-        Err(ClientError::ContentBlocked)
+        Err(ClientError::ContentBlocked { detail: None })
     );
     assert_eq!(structured(&[value()], filtering(), false), Ok(filtering()));
     assert_eq!(structured(&[call()], filtering(), true), Ok(tool_use()));
