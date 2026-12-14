@@ -9,11 +9,15 @@ const LIMIT_END: &str = " maximum context length";
 
 pub(crate) fn refine(info: &ErrorInfo) -> Option<ClientError> {
     match (info.status()?, info.code()) {
-        (404, Some(NOT_FOUND_CODE)) => Some(ClientError::ModelNotFound),
+        (404, Some(NOT_FOUND_CODE)) => Some(ClientError::ModelNotFound { detail: None }),
         (400, Some(CONTEXT_CODE)) => Some(ClientError::ContextTooLong {
             limit: context_limit(info.text()),
+            detail: None,
         }),
-        (409, _) => Some(ClientError::Unavailable { retry_after: None }),
+        (409, _) => Some(ClientError::Unavailable {
+            retry_after: None,
+            detail: None,
+        }),
         _ => None,
     }
 }

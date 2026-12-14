@@ -71,7 +71,7 @@ pub async fn unknown_model(setup: &Setup) -> Result<bool, Failure> {
     let request = Thread::new(QUESTION)?.request(SYSTEM, Vec::new())?;
     let outcome = observed_call(&client, &request, &mut QuietSink).await;
     match outcome.result() {
-        Err(ClientError::ModelNotFound) => {
+        Err(ClientError::ModelNotFound { .. }) => {
             println!("  error kind: ModelNotFound");
             Ok(true)
         }

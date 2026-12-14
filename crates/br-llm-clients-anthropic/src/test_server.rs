@@ -39,6 +39,26 @@ pub(crate) fn http(status: &str, content_type: &str, body: &str) -> Wire {
     Wire { bytes }
 }
 
+/// An answer with extra headers after `content-type`.
+pub(crate) fn http_with(
+    status: &str,
+    content_type: &str,
+    headers: &[(&str, &str)],
+    body: &str,
+) -> Wire {
+    let extra: String = headers
+        .iter()
+        .map(|(name, value)| format!("{name}: {value}\r\n"))
+        .collect();
+    let mut bytes = format!(
+        "HTTP/1.1 {status}\r\ncontent-type: {content_type}\r\n{extra}content-length: {}\r\nconnection: close\r\n\r\n",
+        body.len()
+    )
+    .into_bytes();
+    bytes.extend_from_slice(body.as_bytes());
+    Wire { bytes }
+}
+
 pub(crate) struct TestServer {
     addr: SocketAddr,
     requests: Arc<Mutex<Vec<Received>>>,

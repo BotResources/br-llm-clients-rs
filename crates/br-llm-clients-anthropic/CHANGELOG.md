@@ -9,6 +9,31 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.5.0
+
+Opens the line 0.5 (Libraries registry: minor 0.5 of `br-llm-clients-anthropic`): the provider's
+own words in errors and refusals. The calls, the bodies and the headers are those of 0.4.0.
+
+### Changed
+
+- Breaking, the dependencies. The crate moves to `br-llm-clients-core` 0.7,
+  `br-llm-clients-common-call` 0.5 and `br-llm-clients-api-anthropic-messages` 0.6, pinned by the
+  git tags `br-llm-clients-core/v0.7.0`, `br-llm-clients-common-call/v0.5.0` and
+  `br-llm-clients-api-anthropic-messages/v0.6.0`. Code that builds or matches the cases of
+  `ClientError` that gain a field in core 0.7 changes.
+- The cases of `ClientError` that carry a detail have the `error.message` of the error body, or of
+  the `error` event of a 200 stream, as their detail, as the dialect reads it. This library adds
+  nothing to it. A detail that echoes the key holds `[redacted]` and not the key.
+- Breaking, a reply that ends with `refusal` is `ContentBlocked` whatever it holds (text, a tool
+  call, a structured value). Its detail is the `stop_details` of the reply, joined as
+  `{category}: {explanation}`, or the one of the two that is present.
+- The example `live_check` matches the new shapes of `ClientError`.
+
+### Added
+
+- Tests through the client for the detail of each case of the table, the detail of an `error`
+  event, the removal of the key from a detail, and a refusal that holds text or a tool call.
+
 ## 0.4.0
 
 Opens the line 0.4 (Libraries registry: minor 0.4 of `br-llm-clients-anthropic`). It moves to

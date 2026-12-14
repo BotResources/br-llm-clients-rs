@@ -9,6 +9,31 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.0
+
+Opens the line 0.4 (Libraries registry: minor 0.4 of `br-llm-clients-azure-openai`): the
+provider's own words in errors and refusals. The calls, the bodies and the headers are those of
+0.3.0.
+
+### Changed
+
+- Breaking, the dependencies. The crate moves to `br-llm-clients-core` 0.7,
+  `br-llm-clients-common-call` 0.5, `br-llm-clients-api-openai-responses` 0.5 and
+  `br-llm-clients-api-openai-chat-completions` 0.5, pinned by their `v0.7.0`, `v0.5.0`, `v0.5.0` and
+  `v0.5.0` git tags. Code that builds or matches the cases of `ClientError` that gain a field in
+  core 0.7 changes.
+- Each case that carries a detail, from the rows of this library or from the tables, has Azure's
+  `error.message` of the body or of the error in the stream as its detail, as the api libraries
+  read it. The rows write no detail of their own.
+- Breaking, a reply that ends with `refusal` is `ContentBlocked` whatever it holds, with the
+  refusal text of the reply as its detail.
+- The example `live_check` matches the new shapes of `ClientError`.
+
+### Added
+
+- Tests through the client, on both routes, for the detail of the rows of this library and of the
+  generic table, a stream error, and a refusal that holds text or a tool call.
+
 ## 0.3.0
 
 Opens the line 0.3. The calls, the headers, the errors of a call and the capabilities are those of 0.2. With settings that hold no section under `azure-openai`, the bodies are those of 0.2.

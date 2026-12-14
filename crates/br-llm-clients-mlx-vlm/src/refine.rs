@@ -6,12 +6,17 @@ const BUDGET_START: &str = "Request needs ";
 const LIMIT_START: &str = ", but MAX_KV_SIZE is ";
 const LIMIT_END: &str = ".";
 
+// The server answers an error as `{"detail": "<its words>"}`.
+pub(crate) fn server_detail(body: &str) -> Option<String> {
+    let root = serde_json::from_str::<Value>(body).ok()?;
+    root.get("detail")?.as_str().map(str::to_owned)
+}
+
 pub(crate) fn refine(info: &ErrorInfo) -> Option<ClientError> {
     if info.status()? != 400 {
         return None;
     }
-    let root = serde_json::from_str::<Value>(info.text()).ok()?;
-    let detail = root.get("detail")?.as_str()?;
+    let detail = server_detail(info.text())?;
     if !detail.starts_with(BUDGET_START) {
         return None;
     }
@@ -19,5 +24,6 @@ pub(crate) fn refine(info: &ErrorInfo) -> Option<ClientError> {
     let limit = tail.trim_end().strip_suffix(LIMIT_END).unwrap_or(tail);
     Some(ClientError::ContextTooLong {
         limit: limit.trim().parse::<u64>().ok(),
+        detail: None,
     })
 }

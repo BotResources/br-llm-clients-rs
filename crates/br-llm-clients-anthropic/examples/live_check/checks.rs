@@ -114,7 +114,7 @@ pub(crate) async fn unknown_model(client: &AnthropicClient) -> Result<(), Failur
 
 fn is_model_refusal(error: &ClientError) -> bool {
     match error {
-        ClientError::ModelNotFound | ClientError::ModelNotAccessible => true,
+        ClientError::ModelNotFound { .. } | ClientError::ModelNotAccessible { .. } => true,
         ClientError::ProviderRejected {
             status: Some(404),
             code: Some(code),

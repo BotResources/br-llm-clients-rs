@@ -21,6 +21,21 @@ pub(crate) struct Capture {
 
 impl Capture {
     pub(crate) fn start() -> Self {
+        Self::answering("400 Bad Request", &[], "{}")
+    }
+
+    /// A server that answers every request with `status`, the `headers` and `body`.
+    pub(crate) fn answering(status: &str, headers: &[(&str, &str)], body: &str) -> Self {
+        let mut head = format!("HTTP/1.1 {status}\r\n");
+        for (name, value) in headers {
+            head.push_str(&format!("{name}: {value}\r\n"));
+        }
+        head.push_str(&format!(
+            "content-length: {}\r\nconnection: close\r\n\r\n",
+            body.len()
+        ));
+        let mut answer = head.into_bytes();
+        answer.extend_from_slice(body.as_bytes());
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
         let addr = listener.local_addr().expect("addr");
         let bodies = Arc::new(Mutex::new(Vec::new()));
@@ -31,9 +46,7 @@ impl Capture {
                 if let Some(body) = read_body(&mut stream) {
                     log.lock().expect("log").push(body);
                 }
-                let _ = stream.write_all(
-                    b"HTTP/1.1 400 Bad Request\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}",
-                );
+                let _ = stream.write_all(&answer);
             }
         });
         Self { addr, bodies }

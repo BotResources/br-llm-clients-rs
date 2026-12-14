@@ -68,15 +68,8 @@ impl VertexClient {
         let authorization = authorization(credential, &http);
         let cache = cache_of(&settings, cache)?;
         let capabilities = capabilities::of_model(settings.model().as_str());
-        let dialect = Layered::new(
-            Arc::new(AnthropicMessages::with_options(
-                &settings,
-                dialect_options(cache, capabilities.compaction()),
-            )),
-            VertexHooks::new(capabilities.clone(), settings.clone()),
-        );
         let spec = CallSpec::new(
-            Arc::new(dialect),
+            Arc::new(vertex_dialect(&settings, cache, &capabilities)),
             endpoint,
             Arc::new(authorization.authorizer),
             http,
@@ -102,6 +95,22 @@ impl VertexClient {
 
 pub(crate) fn observed_endpoint(location: &str, base: &Endpoint) -> CallEndpoint {
     CallEndpoint::new(PROVIDER_NAME, DIALECT_NAME, base).with_region(location)
+}
+
+// The Anthropic dialect with the Vertex options, under the Vertex hooks: the dialect of
+// every call of the client.
+pub(crate) fn vertex_dialect(
+    settings: &ClientSettings,
+    cache: VertexCache,
+    capabilities: &Capabilities,
+) -> Layered<VertexHooks> {
+    Layered::new(
+        Arc::new(AnthropicMessages::with_options(
+            settings,
+            dialect_options(cache, capabilities.compaction()),
+        )),
+        VertexHooks::new(capabilities.clone(), settings.clone()),
+    )
 }
 
 pub(crate) fn dialect_options(cache: VertexCache, native_compaction: bool) -> MessagesOptions {

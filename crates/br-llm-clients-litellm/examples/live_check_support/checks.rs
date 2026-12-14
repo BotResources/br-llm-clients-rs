@@ -83,5 +83,8 @@ pub async fn structured(client: &LiteLlmClient) -> Result<bool, Failure> {
 pub async fn wrong_key(client: &LiteLlmClient) -> Result<bool, Failure> {
     let request = Thread::new("Say hello.")?.request(None, Vec::new(), OutputMode::Plain)?;
     let (outcome, _) = call(client, "6 error case", &request).await;
-    Ok(matches!(outcome.result(), Err(ClientError::Authentication)))
+    Ok(matches!(
+        outcome.result(),
+        Err(ClientError::Authentication { .. })
+    ))
 }

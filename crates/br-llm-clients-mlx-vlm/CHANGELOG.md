@@ -9,6 +9,30 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.0
+
+Opens the line 0.4 (Libraries registry: minor 0.4 of `br-llm-clients-mlx-vlm`): the provider's own
+words in errors and refusals. The calls, the bodies and the headers are those of 0.3.0.
+
+### Changed
+
+- Breaking, the dependencies. The crate moves to `br-llm-clients-core` 0.7,
+  `br-llm-clients-common-call` 0.5 and `br-llm-clients-api-openai-chat-completions` 0.5, pinned by
+  the git tags `br-llm-clients-core/v0.7.0`, `br-llm-clients-common-call/v0.5.0` and
+  `br-llm-clients-api-openai-chat-completions/v0.5.0`. Code that builds or matches the cases of
+  `ClientError` that gain a field in core 0.7 changes.
+- The detail of the cases that carry one is the message of the chat dialect; when there is none,
+  the `detail` of the body `{"detail": <text>}` of mlx-vlm when it is a JSON text. The steps write
+  no detail, so `ContextTooLong` of step 1 has the whole `detail` text, trimmed, as its detail.
+- Breaking, a reply that ends with `refusal` is `ContentBlocked` whatever it holds, with the
+  refusal text of the reply as its detail.
+- The example `live_check` matches the new shapes of `ClientError`.
+
+### Added
+
+- `MlxVlmHooks` writes `error_message`. Tests through the client for the detail of step 1 and of
+  the generic table, a body with no text detail, and a refusal that holds text or a tool call.
+
 ## 0.3.0
 
 Opens the line 0.3. The calls and the errors of a call are those of 0.2, except as listed.

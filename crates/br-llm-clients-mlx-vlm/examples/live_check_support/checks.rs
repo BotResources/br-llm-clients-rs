@@ -94,7 +94,10 @@ pub async fn structured(client: &dyn ObservedClient) -> Result<bool, Failure> {
 pub async fn wrong_key(client: &dyn ObservedClient) -> Result<bool, Failure> {
     let request = Thread::new("Say hello.")?.request(None, Vec::new(), OutputMode::Plain)?;
     let (outcome, _) = call(client, "6 error case", &request).await;
-    Ok(matches!(outcome.result(), Err(ClientError::Authentication)))
+    Ok(matches!(
+        outcome.result(),
+        Err(ClientError::Authentication { .. })
+    ))
 }
 
 pub async fn cache_reuse(

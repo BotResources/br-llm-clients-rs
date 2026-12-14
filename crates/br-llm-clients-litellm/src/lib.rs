@@ -34,7 +34,11 @@ mod compaction_tests;
 #[cfg(test)]
 mod endpoint_tests;
 #[cfg(test)]
+mod error_detail_tests;
+#[cfg(test)]
 mod messages_route_tests;
+#[cfg(test)]
+mod route_detail_tests;
 #[cfg(test)]
 mod session_id_tests;
 #[cfg(test)]

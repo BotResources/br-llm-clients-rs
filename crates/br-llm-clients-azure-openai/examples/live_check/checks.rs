@@ -71,7 +71,7 @@ pub async fn unknown_deployment(setup: &Setup, route: Route) -> Result<bool, Fai
     let request = Thread::new(QUESTION)?.request(SYSTEM, Vec::new())?;
     let outcome = observed_call(&client, &request, &mut QuietSink).await;
     match outcome.result() {
-        Err(ClientError::ModelNotFound) => {
+        Err(ClientError::ModelNotFound { .. }) => {
             println!("  error kind: ModelNotFound");
             Ok(true)
         }

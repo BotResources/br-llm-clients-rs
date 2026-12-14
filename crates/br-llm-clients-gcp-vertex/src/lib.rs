@@ -37,8 +37,14 @@ pub use credential::VertexCredential;
 pub use service_account_key::ServiceAccountKey;
 
 #[cfg(test)]
+mod call_error_tests;
+#[cfg(test)]
 mod capabilities_tests;
 #[cfg(test)]
 mod endpoint_tests;
 #[cfg(test)]
+mod hooks_tests;
+#[cfg(test)]
 mod settings_cache_tests;
+#[cfg(test)]
+mod test_call;
