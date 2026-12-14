@@ -9,6 +9,37 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.6.0
+
+Opens the line 0.6 (Libraries registry: minor 0.6 of `br-llm-clients-aws-bedrock`): the provider's
+own words in errors and refusals. The calls, the bodies and the headers are those of 0.5.0.
+
+### Changed
+
+- Breaking, the dependencies. The crate moves to `br-llm-clients-core` 0.7,
+  `br-llm-clients-common-call` 0.5 and `br-llm-clients-api-anthropic-messages` 0.6, pinned by the
+  git tags `br-llm-clients-core/v0.7.0`, `br-llm-clients-common-call/v0.5.0` and
+  `br-llm-clients-api-anthropic-messages/v0.6.0`. Code that builds or matches the cases of
+  `ClientError` that gain a field in core 0.7 changes.
+- Breaking, the header `x-amzn-ErrorType` names the Bedrock exception (`Name` or
+  `Name:namespace`). The text before the first `:`, trimmed, is the code of a `ProviderRejected`
+  or a `ProviderFailed` whose body gives no code; a code of the body wins, and a blank name gives
+  no code. The header never chooses the case: 402 stays `QuotaExceeded` and 413 `LimitExceeded`.
+  A 424 `ModelErrorException` and a 408 `ModelTimeoutException` are `ProviderRejected` with that
+  code, the body as received, and are not retried.
+- The detail of a case that carries one is the `error.message` of an Anthropic error body; when
+  the dialect reads none, the member `message` of a JSON object body when it is a string, and
+  else its member `Message`.
+- Breaking, a reply that ends with `refusal` is `ContentBlocked` whatever it holds, with the
+  reason of its `stop_details` as its detail.
+- The example `live_check` matches the new shapes of `ClientError`.
+
+### Added
+
+- `BedrockHooks` writes `error_code_of` and `error_message`. Tests through the client for the
+  code of the header, the detail of the Bedrock bodies, and a refusal that holds text or a tool
+  call.
+
 ## 0.5.0
 
 Opens the line 0.5 (Libraries registry: minor 0.5 of `br-llm-clients-aws-bedrock`). It moves to

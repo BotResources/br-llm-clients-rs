@@ -40,6 +40,10 @@ mod capabilities_tests;
 #[cfg(test)]
 mod endpoint_tests;
 #[cfg(test)]
+mod error_reading_tests;
+#[cfg(test)]
+mod error_tests;
+#[cfg(test)]
 mod settings_cache_tests;
 #[cfg(test)]
 mod test_server;

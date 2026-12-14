@@ -86,8 +86,8 @@ pub async fn missing_model(client: &BedrockClient) -> Result<(), String> {
         Err(error) => {
             println!("  error: {}", variant(error));
             match error {
-                ClientError::ModelNotFound
-                | ClientError::ModelNotAccessible
+                ClientError::ModelNotFound { .. }
+                | ClientError::ModelNotAccessible { .. }
                 | ClientError::ProviderRejected { .. } => Ok(()),
                 other => Err(format!(
                     "expected ModelNotFound, ModelNotAccessible or ProviderRejected, got {}",

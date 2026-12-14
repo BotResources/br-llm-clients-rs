@@ -15,15 +15,15 @@ pub fn has_text(response: &ModelResponse) -> bool {
 
 pub fn variant(error: &ClientError) -> &'static str {
     match error {
-        ClientError::ModelNotFound => "ModelNotFound",
-        ClientError::ModelNotAccessible => "ModelNotAccessible",
-        ClientError::Authentication => "Authentication",
-        ClientError::PermissionDenied => "PermissionDenied",
+        ClientError::ModelNotFound { .. } => "ModelNotFound",
+        ClientError::ModelNotAccessible { .. } => "ModelNotAccessible",
+        ClientError::Authentication { .. } => "Authentication",
+        ClientError::PermissionDenied { .. } => "PermissionDenied",
         ClientError::ContextTooLong { .. } => "ContextTooLong",
-        ClientError::ContentBlocked => "ContentBlocked",
+        ClientError::ContentBlocked { .. } => "ContentBlocked",
         ClientError::ReplyUnusable { .. } => "ReplyUnusable",
         ClientError::InvalidMessages { .. } => "InvalidMessages",
-        ClientError::QuotaExceeded => "QuotaExceeded",
+        ClientError::QuotaExceeded { .. } => "QuotaExceeded",
         ClientError::RateLimited { .. } => "RateLimited",
         ClientError::Unavailable { .. } => "Unavailable",
         ClientError::StreamTruncated => "StreamTruncated",

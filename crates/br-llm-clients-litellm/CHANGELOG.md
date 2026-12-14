@@ -9,6 +9,35 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.5.0
+
+Opens the line 0.5 (Libraries registry: minor 0.5 of `br-llm-clients-litellm`): the provider's own
+words in errors and refusals. The calls, the headers and the bodies are those of 0.4.0.
+
+### Changed
+
+- Breaking, the dependencies. The crate moves to `br-llm-clients-core` 0.7,
+  `br-llm-clients-common-call` 0.5, `br-llm-clients-api-anthropic-messages` 0.6,
+  `br-llm-clients-api-openai-responses` 0.5 and `br-llm-clients-api-openai-chat-completions` 0.5,
+  pinned by their `v0.7.0`, `v0.5.0`, `v0.6.0`, `v0.5.0` and `v0.5.0` git tags. Code that builds or
+  matches the cases of `ClientError` that gain a field in core 0.7 changes.
+- The `message` of the proxy's error object (in `error`, or at the top) is the detail of the cases
+  that carry one; when it is not a string, the message of the route dialect. In that message, the
+  value after each `Key Hash (Token) =` is replaced by `[redacted]`; the value ends at a white
+  space, a `,`, a `.` or a `;`, and the rest is kept. The body of `ProviderRejected` and
+  `ProviderFailed` is carried as received, with the listed secrets removed. On the responses
+  route the hash is removed from the message of the error envelope too.
+- Breaking, a reply that ends with `refusal` is `ContentBlocked` whatever it holds. Its detail is
+  the `stop_details` of the reply on the messages route, and its refusal text on the chat and
+  responses routes.
+- The example `live_check` matches the new shapes of `ClientError`.
+
+### Added
+
+- `LiteLlmHooks` writes `error_message`. Tests through the client for the detail of each status
+  of the table, the hash and the key removed from a detail, an error frame in a stream, and a
+  refusal on each route.
+
 ## 0.4.0
 
 Opens the line 0.4. The routes, the key placement, the headers and the errors of a call are those of 0.3, except as listed.

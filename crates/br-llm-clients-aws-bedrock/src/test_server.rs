@@ -30,8 +30,21 @@ pub(crate) struct Wire {
 }
 
 pub(crate) fn http(status: &str, content_type: &str, body: &str) -> Wire {
+    http_with(status, content_type, &[], body)
+}
+
+pub(crate) fn http_with(
+    status: &str,
+    content_type: &str,
+    headers: &[(&str, &str)],
+    body: &str,
+) -> Wire {
+    let extra: String = headers
+        .iter()
+        .map(|(name, value)| format!("{name}: {value}\r\n"))
+        .collect();
     let mut bytes = format!(
-        "HTTP/1.1 {status}\r\ncontent-type: {content_type}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+        "HTTP/1.1 {status}\r\ncontent-type: {content_type}\r\n{extra}content-length: {}\r\nconnection: close\r\n\r\n",
         body.len()
     )
     .into_bytes();

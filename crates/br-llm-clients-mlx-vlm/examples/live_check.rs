@@ -105,7 +105,7 @@ async fn token_limit(client: &dyn ObservedClient) -> Result<bool, Failure> {
     let (outcome, _) = checks::call(client, "7 token limit", &request).await;
     let ended_on_length = match outcome.result() {
         Ok(response) => matches!(response.ending(), ResponseEnding::OutputExhaustion { .. }),
-        Err(ClientError::ReplyUnusable { ending }) => {
+        Err(ClientError::ReplyUnusable { ending, .. }) => {
             matches!(ending, ResponseEnding::OutputExhaustion { .. })
         }
         Err(_) => false,

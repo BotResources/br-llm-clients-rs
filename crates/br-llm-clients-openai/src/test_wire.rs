@@ -21,6 +21,11 @@ pub(crate) struct Capture {
 
 impl Capture {
     pub(crate) fn start() -> Self {
+        Self::replying(wire("400 Bad Request", "application/json", "{}"))
+    }
+
+    /// A server that answers every request with the bytes of `reply`.
+    pub(crate) fn replying(reply: Vec<u8>) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
         let addr = listener.local_addr().expect("addr");
         let bodies = Arc::new(Mutex::new(Vec::new()));
@@ -31,9 +36,7 @@ impl Capture {
                 if let Some(body) = read_body(&mut stream) {
                     log.lock().expect("log").push(body);
                 }
-                let _ = stream.write_all(
-                    b"HTTP/1.1 400 Bad Request\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}",
-                );
+                let _ = stream.write_all(&reply);
             }
         });
         Self { addr, bodies }
@@ -52,6 +55,17 @@ impl Capture {
         assert_eq!(bodies.len(), 1, "one request was expected");
         bodies.into_iter().next().expect("one body")
     }
+}
+
+/// The bytes of an HTTP answer with `status`, `content_type` and `body`.
+pub(crate) fn wire(status: &str, content_type: &str, body: &str) -> Vec<u8> {
+    let mut bytes = format!(
+        "HTTP/1.1 {status}\r\ncontent-type: {content_type}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+        body.len()
+    )
+    .into_bytes();
+    bytes.extend_from_slice(body.as_bytes());
+    bytes
 }
 
 fn read_body(stream: &mut std::net::TcpStream) -> Option<serde_json::Value> {

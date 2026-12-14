@@ -91,15 +91,15 @@ fn count(value: Option<u64>) -> String {
 
 pub(crate) fn error_kind(error: &ClientError) -> String {
     let name = match error {
-        ClientError::ModelNotFound => "ModelNotFound",
-        ClientError::ModelNotAccessible => "ModelNotAccessible",
-        ClientError::Authentication => "Authentication",
-        ClientError::PermissionDenied => "PermissionDenied",
+        ClientError::ModelNotFound { .. } => "ModelNotFound",
+        ClientError::ModelNotAccessible { .. } => "ModelNotAccessible",
+        ClientError::Authentication { .. } => "Authentication",
+        ClientError::PermissionDenied { .. } => "PermissionDenied",
         ClientError::ContextTooLong { .. } => "ContextTooLong",
-        ClientError::ContentBlocked => "ContentBlocked",
+        ClientError::ContentBlocked { .. } => "ContentBlocked",
         ClientError::ReplyUnusable { .. } => "ReplyUnusable",
         ClientError::InvalidMessages { .. } => "InvalidMessages",
-        ClientError::QuotaExceeded => "QuotaExceeded",
+        ClientError::QuotaExceeded { .. } => "QuotaExceeded",
         ClientError::RateLimited { .. } => "RateLimited",
         ClientError::Unavailable { .. } => "Unavailable",
         ClientError::StreamTruncated => "StreamTruncated",

@@ -18,9 +18,9 @@ pub(crate) fn refine(route: &dyn Dialect, info: &ErrorInfo) -> Option<ClientErro
 fn proxy_row(object: &ErrorObject) -> Option<ClientError> {
     let kind = object.kind.as_deref()?;
     if kind == BUDGET_EXCEEDED {
-        Some(ClientError::QuotaExceeded)
+        Some(ClientError::QuotaExceeded { detail: None })
     } else if kind.ends_with(MODEL_ACCESS_DENIED_SUFFIX) {
-        Some(ClientError::ModelNotAccessible)
+        Some(ClientError::ModelNotAccessible { detail: None })
     } else {
         None
     }
@@ -34,13 +34,15 @@ fn from_status(info: &ErrorInfo, object: &ErrorObject) -> Option<ClientError> {
     let code = object.kind.clone();
     let body = info.text().to_owned();
     Some(match status {
-        401 => ClientError::Authentication,
-        403 => ClientError::PermissionDenied,
+        401 => ClientError::Authentication { detail: None },
+        403 => ClientError::PermissionDenied { detail: None },
         429 => ClientError::RateLimited {
             retry_after: info.retry_after(),
+            detail: None,
         },
         503 | 529 => ClientError::Unavailable {
             retry_after: info.retry_after(),
+            detail: None,
         },
         400..=499 => ClientError::ProviderRejected {
             status: Some(status),

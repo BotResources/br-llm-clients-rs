@@ -18,7 +18,7 @@ use crate::config::LiteLlmConfig;
 use crate::test_server::{Reply, TestServer};
 use crate::test_support::{KEY, NullSink};
 
-fn messages_client(base: Endpoint) -> LiteLlmClient {
+pub(crate) fn messages_client(base: Endpoint) -> LiteLlmClient {
     let settings = ClientSettings::new(
         ModelName::new("claude-group").unwrap(),
         ReasoningLevel::Off,

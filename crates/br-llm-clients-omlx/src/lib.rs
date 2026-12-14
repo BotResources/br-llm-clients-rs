@@ -42,6 +42,8 @@ mod compaction_tests;
 #[cfg(test)]
 mod endpoint_tests;
 #[cfg(test)]
+mod error_wire_tests;
+#[cfg(test)]
 mod test_support;
 #[cfg(test)]
 mod test_wire;

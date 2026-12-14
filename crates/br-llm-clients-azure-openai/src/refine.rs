@@ -11,12 +11,18 @@ const NO_CAPACITY: &str = "no_capacity";
 pub(crate) fn refine(route: Route, info: &ErrorInfo) -> Option<ClientError> {
     match (info.status(), info.code()) {
         (_, Some(code)) if CONTENT_BLOCKED_CODES.contains(&code) => {
-            Some(ClientError::ContentBlocked)
+            Some(ClientError::ContentBlocked { detail: None })
         }
-        (Some(404), Some(DEPLOYMENT_NOT_FOUND)) => Some(ClientError::ModelNotFound),
-        (_, Some(CONTEXT_LENGTH_EXCEEDED)) => Some(ClientError::ContextTooLong { limit: None }),
+        (Some(404), Some(DEPLOYMENT_NOT_FOUND)) => {
+            Some(ClientError::ModelNotFound { detail: None })
+        }
+        (_, Some(CONTEXT_LENGTH_EXCEEDED)) => Some(ClientError::ContextTooLong {
+            limit: None,
+            detail: None,
+        }),
         (None, Some(NO_CAPACITY)) if route == Route::Responses => Some(ClientError::Unavailable {
             retry_after: info.retry_after(),
+            detail: None,
         }),
         _ => None,
     }

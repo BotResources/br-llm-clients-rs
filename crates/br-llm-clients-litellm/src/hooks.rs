@@ -5,6 +5,7 @@ use br_llm_clients_core::{Capabilities, ClientError, ClientRequest, ClientSettin
 
 use crate::error_object;
 use crate::refine::refine;
+use crate::secrets::without_key_hash;
 
 const REQUEST_ID_HEADER: &str = "x-litellm-call-id";
 const DEPLOYMENT_ID_HEADER: &str = "x-litellm-model-id";
@@ -52,6 +53,14 @@ impl DialectHooks for LiteLlmHooks {
 
     fn error_code(&self, body: &str, _inner: Option<String>) -> Option<String> {
         error_object::read(body)?.kind
+    }
+
+    // The proxy's error object holds the words, in its `error` member or at the top.
+    fn error_message(&self, body: &str, inner: Option<String>) -> Option<String> {
+        error_object::read(body)
+            .and_then(|object| object.message)
+            .or(inner)
+            .map(|message| without_key_hash(&message))
     }
 
     fn refine_error(&self, info: &ErrorInfo) -> Option<ClientError> {

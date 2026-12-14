@@ -1,7 +1,7 @@
 use br_llm_clients_common_call::{DialectHooks, ErrorInfo};
 use br_llm_clients_core::{Capabilities, ClientError, ClientRequest, ClientSettings};
 
-use crate::refine::refine;
+use crate::refine::{refine, server_detail};
 
 pub(crate) struct MlxVlmHooks {
     settings: ClientSettings,
@@ -20,6 +20,10 @@ impl MlxVlmHooks {
 impl DialectHooks for MlxVlmHooks {
     fn check(&self, request: &ClientRequest) -> Result<(), ClientError> {
         self.capabilities.check(&self.settings, request)
+    }
+
+    fn error_message(&self, body: &str, inner: Option<String>) -> Option<String> {
+        inner.or_else(|| server_detail(body))
     }
 
     fn refine_error(&self, info: &ErrorInfo) -> Option<ClientError> {

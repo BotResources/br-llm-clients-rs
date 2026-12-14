@@ -123,5 +123,8 @@ async fn unknown_model(client: &dyn ObservedClient) -> Result<bool, Failure> {
     let request =
         thread::Thread::new("Say hello.")?.request(None, Vec::new(), OutputMode::Plain)?;
     let (outcome, _) = checks::call(client, "9 unknown model", &request).await;
-    Ok(matches!(outcome.result(), Err(ClientError::ModelNotFound)))
+    Ok(matches!(
+        outcome.result(),
+        Err(ClientError::ModelNotFound { .. })
+    ))
 }

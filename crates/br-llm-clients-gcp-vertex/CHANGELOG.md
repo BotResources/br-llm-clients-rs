@@ -9,6 +9,31 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.5.0
+
+Opens the line 0.5 (Libraries registry: minor 0.5 of `br-llm-clients-gcp-vertex`): the provider's
+own words in errors and refusals. The calls, the bodies and the headers are those of 0.4.0.
+
+### Changed
+
+- Breaking, the dependencies. The crate moves to `br-llm-clients-core` 0.7,
+  `br-llm-clients-common-call` 0.5 and `br-llm-clients-api-anthropic-messages` 0.6, pinned by the
+  git tags `br-llm-clients-core/v0.7.0`, `br-llm-clients-common-call/v0.5.0` and
+  `br-llm-clients-api-anthropic-messages/v0.6.0`. Code that builds or matches the cases of
+  `ClientError` that gain a field in core 0.7 changes.
+- The detail of a case that carries one, `ModelNotFound` included, is the `error.message` of an
+  Anthropic body, as the dialect reads it; when there is none, the `error.message` of a Google
+  body, as an object or wrapped in an array (`[{"error": {...}}]`).
+- Breaking, a reply that ends with `refusal` is `ContentBlocked` whatever it holds, with the
+  reason of its `stop_details` as its detail.
+- The example `live_check` matches the new shapes of `ClientError`.
+
+### Added
+
+- `VertexHooks` writes `error_message`. Tests through the call of the client for the Google 404,
+  the detail of the generic table in both body shapes, an `error` event, and a refusal that holds
+  text or a tool call.
+
 ## 0.4.0
 
 Opens the line 0.4 (Libraries registry: minor 0.4 of `br-llm-clients-gcp-vertex`). It moves to

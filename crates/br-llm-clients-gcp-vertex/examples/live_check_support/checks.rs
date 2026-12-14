@@ -86,7 +86,9 @@ pub async fn missing_model(client: &VertexClient) -> Result<(), String> {
         Err(error) => {
             println!("  error: {}", variant(error));
             match error {
-                ClientError::ModelNotFound | ClientError::ModelNotAccessible => Ok(()),
+                ClientError::ModelNotFound { .. } | ClientError::ModelNotAccessible { .. } => {
+                    Ok(())
+                }
                 other => Err(format!(
                     "expected ModelNotFound or ModelNotAccessible, got {}",
                     variant(other)
