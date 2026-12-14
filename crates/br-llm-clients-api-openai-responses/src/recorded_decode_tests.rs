@@ -115,6 +115,10 @@ fn given_the_recorded_refusal_stream_when_decoded_in_either_mode_then_the_refusa
         .position(|event| matches!(event, ProviderEvent::Stop(_)))
         .expect("a stop");
     refused[index] = stop(ResponseEnding::refusal());
+    refused.insert(
+        index,
+        ProviderEvent::StopDetail("I'm sorry, but I can't assist with that request.".to_owned()),
+    );
     assert_eq!(decode_recording(&REFUSAL, &OutputMode::Plain), refused);
     assert_eq!(decode_recording(&REFUSAL, &answer_mode()), refused);
 }

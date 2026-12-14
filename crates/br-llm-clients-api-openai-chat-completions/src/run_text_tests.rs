@@ -102,7 +102,7 @@ async fn given_a_call_when_sent_then_the_request_on_the_wire_is_the_encoded_body
 }
 
 #[tokio::test]
-async fn given_a_refusal_with_a_stop_when_called_then_the_response_is_a_refusal_with_the_text() {
+async fn given_a_refusal_with_a_stop_when_called_then_the_content_is_blocked() {
     let called = call_stream(&[
         chunk(json!({"role": "assistant", "refusal": ""}), None),
         chunk(json!({"refusal": "I can't help with that."}), None),
@@ -110,9 +110,12 @@ async fn given_a_refusal_with_a_stop_when_called_then_the_response_is_a_refusal_
         usage_chunk(json!({"prompt_tokens": 5, "completion_tokens": 6})),
     ])
     .await;
-    let response = called.response();
-    assert_eq!(response.ending(), &ResponseEnding::refusal());
-    assert_eq!(texts_of(response), ["I can't help with that."]);
+    assert_eq!(
+        called.error(),
+        &ClientError::ContentBlocked {
+            detail: Some("I can't help with that.".to_owned())
+        }
+    );
 }
 
 #[tokio::test]
@@ -133,7 +136,8 @@ async fn given_a_reply_with_only_blank_text_when_called_then_the_reply_is_unusab
     assert_eq!(
         called.error(),
         &ClientError::ReplyUnusable {
-            ending: ResponseEnding::finished()
+            ending: ResponseEnding::finished(),
+            max_output_tokens: None
         }
     );
 }
@@ -215,7 +219,10 @@ async fn given_a_content_filter_finish_when_called_then_the_ending_is_filtering(
 #[tokio::test]
 async fn given_a_content_filter_finish_with_no_content_when_called_then_the_content_is_blocked() {
     let called = call_stream(&[finish_chunk("content_filter")]).await;
-    assert_eq!(called.error(), &ClientError::ContentBlocked);
+    assert_eq!(
+        called.error(),
+        &ClientError::ContentBlocked { detail: None }
+    );
 }
 
 #[tokio::test]

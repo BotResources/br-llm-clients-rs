@@ -1,4 +1,4 @@
-use br_llm_clients_core::ClientError;
+use br_llm_clients_core::{ClientError, MaxOutputTokens};
 use br_llm_messages::{ContentBlock, ResponseEnding};
 use serde_json::{Value, json};
 
@@ -118,7 +118,8 @@ async fn given_blank_arguments_with_a_length_finish_when_called_then_the_reply_i
     assert_eq!(
         called.error(),
         &ClientError::ReplyUnusable {
-            ending: ResponseEnding::output_exhaustion()
+            ending: ResponseEnding::output_exhaustion(),
+            max_output_tokens: Some(MaxOutputTokens::new(1024).expect("tokens"))
         }
     );
 }
@@ -134,7 +135,8 @@ async fn given_arguments_cut_by_a_length_finish_when_called_then_the_reply_is_un
     assert_eq!(
         called.error(),
         &ClientError::ReplyUnusable {
-            ending: ResponseEnding::output_exhaustion()
+            ending: ResponseEnding::output_exhaustion(),
+            max_output_tokens: Some(MaxOutputTokens::new(1024).expect("tokens"))
         }
     );
 }

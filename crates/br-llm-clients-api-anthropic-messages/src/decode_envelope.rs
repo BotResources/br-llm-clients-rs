@@ -38,9 +38,15 @@ pub(crate) fn read(payload: &Payload) -> Result<Envelope, PayloadError> {
 }
 
 fn error_info(data: &str, parsed: Option<&Value>) -> ErrorInfo {
-    let info = ErrorInfo::new(data);
-    let code = parsed
-        .and_then(|value| value.get("error"))
+    let error = parsed.and_then(|value| value.get("error"));
+    let info = match error
+        .and_then(|error| error.get("message"))
+        .and_then(Value::as_str)
+    {
+        Some(message) => ErrorInfo::new(data).with_message(message),
+        None => ErrorInfo::new(data),
+    };
+    let code = error
         .and_then(|error| error.get("type"))
         .and_then(Value::as_str);
     match code {

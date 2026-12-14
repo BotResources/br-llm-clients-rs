@@ -59,13 +59,13 @@ async fn given_the_recorded_cut_reply_when_run_then_the_reply_holds_the_partial_
 }
 
 #[tokio::test]
-async fn given_the_recorded_refusal_when_run_as_plain_then_the_reply_holds_the_refusal_text_with_the_ending_refusal()
- {
-    let step = reply_of(run_plain(&REFUSAL).await);
-    assert_eq!(*step.ending(), ResponseEnding::refusal());
+async fn given_the_recorded_refusal_when_run_as_plain_then_the_call_fails_with_content_blocked() {
+    let (_, result) = run_plain(&REFUSAL).await.outcome.into_parts();
     assert_eq!(
-        joined(&step),
-        "I'm sorry, but I can't assist with that request."
+        result.expect_err("a failure"),
+        ClientError::ContentBlocked {
+            detail: Some("I'm sorry, but I can't assist with that request.".to_owned())
+        }
     );
 }
 
@@ -75,7 +75,12 @@ async fn given_the_recorded_refusal_when_run_as_structured_then_the_call_fails_w
     let called = run_recording(&REFUSAL, ReasoningLevel::Off, &answer_request()).await;
     let report = called.outcome.report().clone();
     let (_, result) = called.outcome.into_parts();
-    assert_eq!(result.expect_err("a failure"), ClientError::ContentBlocked);
+    assert_eq!(
+        result.expect_err("a failure"),
+        ClientError::ContentBlocked {
+            detail: Some("I'm sorry, but I can't assist with that request.".to_owned())
+        }
+    );
     assert_eq!(report.request_id(), Some(REFUSAL.request_id));
     assert_eq!(report.usage(), Some(&usage_with(44, 13, 0)));
     assert_eq!(report.model(), Some(&model_of("gpt-4.1-mini-2025-04-14")));

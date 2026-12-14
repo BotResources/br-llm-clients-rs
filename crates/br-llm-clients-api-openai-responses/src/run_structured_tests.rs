@@ -57,7 +57,7 @@ async fn given_a_structured_request_with_a_content_filter_incomplete_and_nothing
         OutputMode::Structured(shape("answer", None, Vec::new())),
     );
     let failure = call_stream(&request, &events).await.failure();
-    assert_eq!(failure, ClientError::ContentBlocked);
+    assert_eq!(failure, ClientError::ContentBlocked { detail: None });
 }
 
 #[tokio::test]
@@ -85,7 +85,7 @@ async fn given_a_blank_refusal_in_plain_mode_when_run_then_the_content_is_blocke
         completed("m", usage_object(2, 3)),
     ];
     let failure = call_stream(&hello(), &events).await.failure();
-    assert_eq!(failure, ClientError::ContentBlocked);
+    assert_eq!(failure, ClientError::ContentBlocked { detail: None });
 }
 
 #[tokio::test]
@@ -101,7 +101,8 @@ async fn given_a_thinking_only_completed_reply_when_run_then_the_reply_is_unusab
     assert_eq!(
         failure,
         ClientError::ReplyUnusable {
-            ending: ResponseEnding::finished()
+            ending: ResponseEnding::finished(),
+            max_output_tokens: None
         }
     );
 }

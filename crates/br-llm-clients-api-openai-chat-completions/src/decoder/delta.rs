@@ -68,7 +68,9 @@ impl ChatCompletionsDecoder {
             self.emit_content(text.content, events);
         }
         if !text.refusal.is_empty() {
-            self.refusal_seen = true;
+            self.refusal
+                .get_or_insert_with(String::new)
+                .push_str(text.refusal);
             self.open_block(REFUSAL_KEY, ProviderBlock::Text, events);
             events.push(ProviderEvent::TextDelta {
                 key: REFUSAL_KEY.to_owned(),

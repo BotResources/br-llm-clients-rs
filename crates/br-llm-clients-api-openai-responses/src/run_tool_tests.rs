@@ -1,4 +1,4 @@
-use br_llm_clients_core::{ClientError, OutputMode, ParameterKind};
+use br_llm_clients_core::{ClientError, MaxOutputTokens, OutputMode, ParameterKind};
 use br_llm_messages::{ResponseDelta, ResponseDeltaKind, ResponseEnding};
 
 use crate::test_events::{
@@ -132,7 +132,8 @@ async fn given_an_incomplete_reply_with_only_reasoning_when_run_then_the_reply_i
     assert_eq!(
         failure,
         ClientError::ReplyUnusable {
-            ending: ResponseEnding::output_exhaustion()
+            ending: ResponseEnding::output_exhaustion(),
+            max_output_tokens: Some(MaxOutputTokens::new(4096).expect("tokens"))
         }
     );
 }
@@ -149,7 +150,8 @@ async fn given_an_incomplete_reply_with_a_cut_function_call_when_run_then_the_re
     assert_eq!(
         failure,
         ClientError::ReplyUnusable {
-            ending: ResponseEnding::output_exhaustion()
+            ending: ResponseEnding::output_exhaustion(),
+            max_output_tokens: Some(MaxOutputTokens::new(4096).expect("tokens"))
         }
     );
 }
@@ -161,7 +163,7 @@ async fn given_a_content_filter_incomplete_with_nothing_when_run_then_the_conten
         incomplete(Some("content_filter"), usage_object(9, 0)),
     ];
     let failure = call_stream(&hello(), &events).await.failure();
-    assert_eq!(failure, ClientError::ContentBlocked);
+    assert_eq!(failure, ClientError::ContentBlocked { detail: None });
 }
 
 #[tokio::test]

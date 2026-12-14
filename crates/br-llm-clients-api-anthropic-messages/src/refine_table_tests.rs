@@ -25,23 +25,29 @@ fn given_a_code_row_when_refined_with_any_or_no_status_then_the_case_follows_the
     for status in STATUSES {
         assert_eq!(
             refined(Some("overloaded_error"), status),
-            Some(ClientError::Unavailable { retry_after: None })
+            Some(ClientError::Unavailable {
+                retry_after: None,
+                detail: None
+            })
         );
         assert_eq!(
             refined(Some("rate_limit_error"), status),
-            Some(ClientError::RateLimited { retry_after: None })
+            Some(ClientError::RateLimited {
+                retry_after: None,
+                detail: None
+            })
         );
         assert_eq!(
             refined(Some("billing_error"), status),
-            Some(ClientError::QuotaExceeded)
+            Some(ClientError::QuotaExceeded { detail: None })
         );
         assert_eq!(
             refined(Some("authentication_error"), status),
-            Some(ClientError::Authentication)
+            Some(ClientError::Authentication { detail: None })
         );
         assert_eq!(
             refined(Some("permission_error"), status),
-            Some(ClientError::PermissionDenied)
+            Some(ClientError::PermissionDenied { detail: None })
         );
     }
 }
@@ -62,7 +68,10 @@ fn given_request_too_large_when_refined_then_it_is_a_limit_of_kind_other_with_th
 
 #[test]
 fn given_no_code_and_status_402_when_refined_then_it_is_quota_exceeded() {
-    assert_eq!(refined(None, Some(402)), Some(ClientError::QuotaExceeded));
+    assert_eq!(
+        refined(None, Some(402)),
+        Some(ClientError::QuotaExceeded { detail: None })
+    );
 }
 
 #[test]
@@ -82,7 +91,7 @@ fn given_the_402_and_413_rows_when_refined_then_they_are_not_swapped() {
     assert_ne!(refined(None, Some(402)), refined(None, Some(413)));
     assert!(matches!(
         refined(None, Some(402)),
-        Some(ClientError::QuotaExceeded)
+        Some(ClientError::QuotaExceeded { detail: None })
     ));
     assert!(matches!(
         refined(None, Some(413)),

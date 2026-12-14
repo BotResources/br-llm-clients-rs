@@ -155,28 +155,34 @@ fn refusal_request() -> ClientRequest {
 }
 
 #[tokio::test]
-async fn given_the_recorded_refusal_when_called_with_a_plain_output_then_the_response_is_a_refusal_holding_the_refusal_text()
+async fn given_the_recorded_refusal_when_called_with_a_plain_output_then_the_call_is_content_blocked_and_the_sink_still_saw_the_refusal_text()
  {
     let called = call_recorded(REFUSAL, dialect(), &hello()).await;
-    assert_eq!(called.response().ending(), &ResponseEnding::refusal());
     assert_eq!(
-        texts(&called),
-        ["I'm sorry, but I can't assist with that request."]
+        called.error(),
+        &ClientError::ContentBlocked {
+            detail: Some("I'm sorry, but I can't assist with that request.".to_owned())
+        }
     );
-    assert_eq!(called.response().usage(), Some(&usage(50, 12, 0)));
-    assert_report(
-        &called,
-        REFUSAL,
-        "gpt-4.1-mini-2025-04-14",
-        "chatcmpl-EahhsmJWZ9eY35X8XPZlMklA1CZKR",
+    assert_eq!(
+        appended_text(&called.deltas),
+        "I'm sorry, but I can't assist with that request."
     );
+    let report = called.outcome.report();
+    assert_eq!(report.request_id(), Some(REFUSAL.request_id()));
+    assert_eq!(report.usage(), Some(&usage(50, 12, 0)));
 }
 
 #[tokio::test]
 async fn given_the_recorded_refusal_when_called_with_the_recorded_structured_output_then_the_call_is_content_blocked_and_the_sink_still_saw_the_refusal_text()
  {
     let called = call_recorded(REFUSAL, dialect(), &refusal_request()).await;
-    assert_eq!(called.error(), &ClientError::ContentBlocked);
+    assert_eq!(
+        called.error(),
+        &ClientError::ContentBlocked {
+            detail: Some("I'm sorry, but I can't assist with that request.".to_owned())
+        }
+    );
     assert_eq!(
         appended_text(&called.deltas),
         "I'm sorry, but I can't assist with that request."

@@ -123,6 +123,9 @@ impl ResponsesDecoder {
         events.extend(usage.map(ProviderEvent::Usage));
         events.extend(raw_usage_of(response).map(ProviderEvent::RawUsage));
         events.extend(model);
+        if stop == ResponseEnding::refusal() {
+            events.extend(message::refusal_text(&self.items).map(ProviderEvent::StopDetail));
+        }
         events.push(ProviderEvent::Stop(stop));
         events.push(ProviderEvent::Complete);
         Ok(events)

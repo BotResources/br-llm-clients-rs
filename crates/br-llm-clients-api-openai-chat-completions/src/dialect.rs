@@ -1,11 +1,11 @@
 use br_llm_clients_common_call::{Dialect, EncodedRequest, ErrorInfo, Headers, PayloadDecoder};
 use br_llm_clients_core::{
-    ClientError, ClientRequest, ClientSettings, OutputMode, RenderedHistory,
+    ClientError, ClientRequest, ClientSettings, MaxOutputTokens, OutputMode, RenderedHistory,
 };
 
 use crate::decoder::ChatCompletionsDecoder;
 use crate::encode::encode;
-use crate::error_code::{error_code, refine_error};
+use crate::error_code::{error_code, error_message, refine_error};
 use crate::options::ChatCompletionsOptions;
 use crate::options_error::OptionsError;
 use crate::request_id::request_id;
@@ -42,8 +42,16 @@ impl Dialect for ChatCompletionsDialect {
         error_code(body)
     }
 
+    fn error_message(&self, body: &str) -> Option<String> {
+        error_message(body)
+    }
+
     fn refine_error(&self, info: &ErrorInfo) -> Option<ClientError> {
         refine_error(info)
+    }
+
+    fn max_output_tokens(&self) -> Option<MaxOutputTokens> {
+        Some(self.settings.max_output_tokens())
     }
 
     fn request_id(&self, headers: &Headers) -> Option<String> {

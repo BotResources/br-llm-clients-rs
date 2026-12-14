@@ -9,6 +9,44 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.6.0
+
+Opens the line 0.6 (Libraries registry: minor 0.6 of
+`br-llm-clients-api-anthropic-messages`): the provider's own words in errors and refusals. The
+body, the headers, the options, the stop reason table, the codes and the cases of the error
+tables, and the Helm chart are as in 0.5.0.
+
+### Changed
+
+- Breaking, the dependencies. The dialect moves to `br-llm-clients-core` 0.7 and
+  `br-llm-clients-common-call` 0.5, pinned by the git tags `br-llm-clients-core/v0.7.0` and
+  `br-llm-clients-common-call/v0.5.0`; `br-llm-messages` stays 2.2. An importer moves its own
+  pins to those tags. Code that builds or matches the cases of `ClientError` that gain a field
+  in core 0.7 changes.
+- Breaking, a reply that ends with `refusal` is `ContentBlocked` whatever it holds, in `Plain`
+  and in `Structured` mode (rule of the core, applied by common-call). In 0.5 a refusal with
+  text was a `ModelResponse` with the ending `refusal` in `Plain` mode, and a refusal with a text
+  that is not JSON was `MalformedResponse` in `Structured` mode.
+
+### Added
+
+- The decoder reads `delta.stop_details` of a `message_delta`: the words are
+  `{category}: {explanation}`, or the one of the two that is given, each without the white space
+  at its ends. A field that is absent, null, not a string or blank counts as absent; a
+  `stop_details` that is absent, null or not an object gives no words and never a
+  `PayloadError`. The words of the last `message_delta` that gives some are kept. At
+  `message_stop` the decoder gives one `ProviderEvent::StopDetail` with them, after the held
+  tool calls and before `Stop`, whatever the stop reason. They are the detail of the
+  `ContentBlocked` of a refusal.
+- `Dialect::error_message`: the `error.message` of an error body, given as it is. The error
+  event gives the same message in its `ErrorInfo`. common-call puts the message, without the
+  white space at its ends, as the detail of the case that `refine_error` or the generic table
+  gives; a case a rule chose from the message (`QuotaExceeded`, `ContextTooLong`) has the whole
+  message as its detail. `refine_error` itself writes no detail.
+- `Dialect::max_output_tokens`: the `MaxOutputTokens` of the settings, the `max_tokens` the
+  body sends. common-call puts it in the `ReplyUnusable` of a reply that stops on `max_tokens`
+  and holds nothing usable.
+
 ## 0.5.0
 
 Opens the line 0.5 (Libraries registry: minor 0.5 of

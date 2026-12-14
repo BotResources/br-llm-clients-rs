@@ -17,7 +17,10 @@ async fn given_a_failed_response_with_a_rate_limit_code_when_run_then_it_is_rate
     ];
     assert_eq!(
         failure_of(call_stream(&hello(), &events).await),
-        ClientError::RateLimited { retry_after: None }
+        ClientError::RateLimited {
+            retry_after: None,
+            detail: Some("Rate limit reached".to_owned())
+        }
     );
 }
 
@@ -66,7 +69,9 @@ async fn given_a_failed_response_with_a_policy_code_when_run_then_the_content_is
         let events = vec![created("m"), failed(code, "blocked")];
         assert_eq!(
             failure_of(call_stream(&hello(), &events).await),
-            ClientError::ContentBlocked,
+            ClientError::ContentBlocked {
+                detail: Some("blocked".to_owned())
+            },
             "{code}"
         );
     }
@@ -99,7 +104,10 @@ async fn given_a_top_level_error_event_when_run_then_the_code_decides_the_case()
     )];
     assert_eq!(
         failure_of(call_stream(&hello(), &overloaded).await),
-        ClientError::Unavailable { retry_after: None }
+        ClientError::Unavailable {
+            retry_after: None,
+            detail: Some("overloaded".to_owned())
+        }
     );
     let plain = vec![error_event(None, "Something went wrong", None)];
     assert!(matches!(
@@ -152,6 +160,34 @@ async fn given_a_payload_error_when_run_then_the_malformed_detail_never_quotes_t
     let failure = failure_of(call(&hello(), wire).await);
     match failure {
         ClientError::MalformedResponse { detail } => assert!(!detail.contains(secret)),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn given_a_masked_key_in_a_failed_response_or_an_error_event_when_run_then_the_detail_redacts_it_and_the_body_keeps_it()
+ {
+    let message = "Incorrect API key provided: sk-inval****ding. See (sk-proj-****ab12).";
+    let redacted = "Incorrect API key provided: [redacted]. See ([redacted]).";
+    let failed_events = vec![created("m"), failed("rate_limit_exceeded", message)];
+    assert_eq!(
+        failure_of(call_stream(&hello(), &failed_events).await),
+        ClientError::RateLimited {
+            retry_after: None,
+            detail: Some(redacted.to_owned())
+        }
+    );
+    let event = vec![error_event(Some("server_is_overloaded"), message, None)];
+    assert_eq!(
+        failure_of(call_stream(&hello(), &event).await),
+        ClientError::Unavailable {
+            retry_after: None,
+            detail: Some(redacted.to_owned())
+        }
+    );
+    let server = vec![created("m"), failed("server_error", message)];
+    match failure_of(call_stream(&hello(), &server).await) {
+        ClientError::ProviderFailed { body, .. } => assert!(body.contains("sk-inval****ding")),
         other => panic!("{other:?}"),
     }
 }

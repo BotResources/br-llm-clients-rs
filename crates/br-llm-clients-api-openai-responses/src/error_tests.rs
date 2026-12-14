@@ -89,7 +89,7 @@ fn given_a_quota_code_when_refined_then_it_is_quota_exceeded_whatever_the_status
             };
             assert_eq!(
                 refine(&with_status),
-                Some(ClientError::QuotaExceeded),
+                Some(ClientError::QuotaExceeded { detail: None }),
                 "{name}"
             );
         }
@@ -108,14 +108,18 @@ fn given_rate_limit_codes_when_refined_then_they_are_rate_limited_with_the_delay
             assert_eq!(
                 refine(&subject),
                 Some(ClientError::RateLimited {
-                    retry_after: Some(delay)
+                    retry_after: Some(delay),
+                    detail: None
                 }),
                 "{name}"
             );
         }
         assert_eq!(
             refine(&info(name)),
-            Some(ClientError::RateLimited { retry_after: None })
+            Some(ClientError::RateLimited {
+                retry_after: None,
+                detail: None
+            })
         );
     }
 }
@@ -131,13 +135,17 @@ fn given_the_overloaded_code_when_refined_then_it_is_unavailable_with_the_delay(
         assert_eq!(
             refine(&subject),
             Some(ClientError::Unavailable {
-                retry_after: Some(delay)
+                retry_after: Some(delay),
+                detail: None
             })
         );
     }
     assert_eq!(
         refine(&info("server_is_overloaded")),
-        Some(ClientError::Unavailable { retry_after: None })
+        Some(ClientError::Unavailable {
+            retry_after: None,
+            detail: None
+        })
     );
 }
 
@@ -155,7 +163,7 @@ fn given_a_policy_code_when_refined_then_the_content_is_blocked() {
             }
             assert_eq!(
                 refine(&subject),
-                Some(ClientError::ContentBlocked),
+                Some(ClientError::ContentBlocked { detail: None }),
                 "{name}"
             );
         }

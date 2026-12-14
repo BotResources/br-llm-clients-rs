@@ -109,7 +109,7 @@ fn given_any_status_when_the_code_is_one_of_the_quota_codes_then_it_is_quota_exc
             }
             assert_eq!(
                 dialect().refine_error(&info),
-                Some(ClientError::QuotaExceeded),
+                Some(ClientError::QuotaExceeded { detail: None }),
                 "{code} {status:?}"
             );
         }
@@ -124,7 +124,7 @@ fn given_insufficient_quota_with_a_delay_when_refined_then_it_is_still_quota_exc
         .with_retry_after(Duration::from_secs(30));
     assert_eq!(
         dialect().refine_error(&info),
-        Some(ClientError::QuotaExceeded)
+        Some(ClientError::QuotaExceeded { detail: None })
     );
 }
 

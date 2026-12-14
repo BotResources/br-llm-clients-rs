@@ -1,4 +1,4 @@
-use br_llm_clients_core::ClientError;
+use br_llm_clients_core::{ClientError, MaxOutputTokens};
 use br_llm_messages::{ContentBlock, ResponseDeltaKind, ResponseEnding, Usage};
 use serde_json::json;
 
@@ -107,7 +107,8 @@ async fn given_a_cut_tool_call_with_max_tokens_when_run_then_it_is_never_read_as
     assert_eq!(
         called.error(),
         &ClientError::ReplyUnusable {
-            ending: ResponseEnding::output_exhaustion()
+            ending: ResponseEnding::output_exhaustion(),
+            max_output_tokens: Some(MaxOutputTokens::new(1024).expect("tokens"))
         }
     );
 }
@@ -115,7 +116,10 @@ async fn given_a_cut_tool_call_with_max_tokens_when_run_then_it_is_never_read_as
 #[tokio::test]
 async fn given_a_refusal_with_no_content_when_run_then_the_content_is_blocked() {
     let called = call_stream(&hello(), REFUSAL).await;
-    assert_eq!(called.error(), &ClientError::ContentBlocked);
+    assert_eq!(
+        called.error(),
+        &ClientError::ContentBlocked { detail: None }
+    );
 }
 
 #[tokio::test]
@@ -186,7 +190,8 @@ async fn given_a_tool_use_stop_with_nothing_usable_when_run_then_the_reply_is_un
     assert_eq!(
         called.error(),
         &ClientError::ReplyUnusable {
-            ending: ResponseEnding::tool_use()
+            ending: ResponseEnding::tool_use(),
+            max_output_tokens: None
         }
     );
 }

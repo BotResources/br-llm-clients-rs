@@ -168,7 +168,9 @@ fn given_data_of_type_error_when_decoded_then_the_code_is_the_error_type_and_the
     assert_eq!(
         session.ok(data),
         vec![ProviderEvent::Error(
-            ErrorInfo::new(data).with_code("overloaded_error")
+            ErrorInfo::new(data)
+                .with_code("overloaded_error")
+                .with_message("Overloaded")
         )]
     );
 }
@@ -178,7 +180,9 @@ fn given_data_of_type_error_with_no_event_name_or_another_one_when_decoded_then_
  {
     let data = r#"{"type":"error","error":{"type":"overloaded_error","message":"x"}}"#;
     let expected = vec![ProviderEvent::Error(
-        ErrorInfo::new(data).with_code("overloaded_error"),
+        ErrorInfo::new(data)
+            .with_code("overloaded_error")
+            .with_message("x"),
     )];
     for event in [
         None,

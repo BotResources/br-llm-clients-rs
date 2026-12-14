@@ -24,6 +24,7 @@ mod encode_user;
 mod ending;
 mod error_code;
 mod json_fields;
+mod masked_key;
 mod max_tokens_field;
 mod options;
 mod options_error;

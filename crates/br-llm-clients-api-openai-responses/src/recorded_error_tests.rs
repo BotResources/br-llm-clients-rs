@@ -42,12 +42,21 @@ fn given_the_recorded_refusal_bodies_when_refined_then_there_is_no_row_and_the_g
 }
 
 #[tokio::test]
-async fn given_the_recorded_401_when_run_then_it_is_authentication_with_the_request_id_and_no_body()
-{
+async fn given_the_recorded_401_when_run_then_it_is_authentication_with_the_request_id_and_the_openai_message()
+ {
     let called = run_plain(&BAD_KEY).await;
     let report = called.outcome.report().clone();
     let (_, result) = called.outcome.into_parts();
-    assert_eq!(result.expect_err("a failure"), ClientError::Authentication);
+    let message = error_object(&BAD_KEY)["message"]
+        .as_str()
+        .expect("a message")
+        .replace("sk-inval****************ding", "[redacted]");
+    assert_eq!(
+        result.expect_err("a failure"),
+        ClientError::Authentication {
+            detail: Some(message)
+        }
+    );
     assert_eq!(report.request_id(), Some(BAD_KEY.request_id));
     assert_eq!(report.usage(), None);
     assert_eq!(report.model(), None);

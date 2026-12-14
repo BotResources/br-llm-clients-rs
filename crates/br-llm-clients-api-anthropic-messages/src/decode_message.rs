@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::decode::Decoder;
 use crate::decode_fields::{Fields, malformed, object_field};
-use crate::decode_stop::read_stop_reason;
+use crate::decode_stop::{read_stop_details, read_stop_reason};
 
 impl Decoder {
     pub(crate) fn message_start(
@@ -31,6 +31,9 @@ impl Decoder {
         if let Some(reason) = read_stop_reason(delta)? {
             self.stop_reason = Some(reason);
         }
+        if let Some(detail) = read_stop_details(delta) {
+            self.stop_detail = Some(detail);
+        }
         self.merge_usage(fields.get("usage"))
     }
 
@@ -41,6 +44,7 @@ impl Decoder {
             self.blocks.drop_held();
             Vec::new()
         };
+        events.extend(self.stop_detail.take().map(ProviderEvent::StopDetail));
         events.extend(self.stop_reason.clone().map(ProviderEvent::Stop));
         events.push(ProviderEvent::Complete);
         events

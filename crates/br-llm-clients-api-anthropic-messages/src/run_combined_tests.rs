@@ -1,75 +1,10 @@
-use br_llm_clients_core::ClientError;
+use br_llm_clients_core::{ClientError, MaxOutputTokens};
 use br_llm_messages::ResponseEnding;
 
 use crate::test_call::*;
+use crate::test_frames::{finish, message_start, text_block, tool_block};
 use crate::test_streams::BASIC;
 use crate::test_streams_constructed::*;
-
-fn message_start() -> String {
-    r#"event: message_start
-data: {"type":"message_start","message":{"id":"msg_1","model":"claude-test-model","usage":{"input_tokens":10,"output_tokens":2}}}
-
-"#
-    .to_owned()
-}
-
-fn frame(event: &str, data: &str) -> String {
-    format!("event: {event}\ndata: {data}\n\n")
-}
-
-fn finish(stop_reason: Option<&str>) -> String {
-    let reason = stop_reason.map_or("null".to_owned(), |reason| format!("\"{reason}\""));
-    frame(
-        "message_delta",
-        &format!(
-            r#"{{"type":"message_delta","delta":{{"stop_reason":{reason}}},"usage":{{"output_tokens":9}}}}"#
-        ),
-    ) + &frame("message_stop", r#"{"type":"message_stop"}"#)
-}
-
-fn text_block(text: &str, closed: bool) -> String {
-    let text = serde_json::to_string(text).expect("json");
-    let mut stream = frame(
-        "content_block_start",
-        r#"{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}"#,
-    );
-    stream += &frame(
-        "content_block_delta",
-        &format!(
-            r#"{{"type":"content_block_delta","index":0,"delta":{{"type":"text_delta","text":{text}}}}}"#
-        ),
-    );
-    if closed {
-        stream += &frame(
-            "content_block_stop",
-            r#"{"type":"content_block_stop","index":0}"#,
-        );
-    }
-    stream
-}
-
-fn tool_block(partial: Option<&str>, closed: bool) -> String {
-    let mut stream = frame(
-        "content_block_start",
-        r#"{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"ping","input":{}}}"#,
-    );
-    if let Some(partial) = partial {
-        let partial = serde_json::to_string(partial).expect("json");
-        stream += &frame(
-            "content_block_delta",
-            &format!(
-                r#"{{"type":"content_block_delta","index":0,"delta":{{"type":"input_json_delta","partial_json":{partial}}}}}"#
-            ),
-        );
-    }
-    if closed {
-        stream += &frame(
-            "content_block_stop",
-            r#"{"type":"content_block_stop","index":0}"#,
-        );
-    }
-    stream
-}
 
 fn malformed(error: &ClientError) -> bool {
     matches!(error, ClientError::MalformedResponse { .. })
@@ -85,7 +20,10 @@ async fn given_a_held_tool_call_when_the_stop_reason_is_not_tool_use_then_common
         )
     };
     let refusal = call_stream(&hello(), &with("\"refusal\"")).await;
-    assert_eq!(refusal.error(), &ClientError::ContentBlocked);
+    assert_eq!(
+        refusal.error(),
+        &ClientError::ContentBlocked { detail: None }
+    );
     for reason in [
         "\"end_turn\"",
         "\"pause_turn\"",
@@ -101,7 +39,8 @@ async fn given_a_held_tool_call_when_the_stop_reason_is_not_tool_use_then_common
     assert_eq!(
         max_tokens.error(),
         &ClientError::ReplyUnusable {
-            ending: ResponseEnding::output_exhaustion()
+            ending: ResponseEnding::output_exhaustion(),
+            max_output_tokens: Some(MaxOutputTokens::new(1024).expect("tokens"))
         }
     );
 }
@@ -160,36 +99,47 @@ async fn given_a_basic_stream_without_its_content_block_stop_when_run_then_the_r
 }
 
 #[tokio::test]
-async fn given_the_structured_mode_and_a_refusal_when_run_then_the_text_decides_the_error() {
+async fn given_the_structured_mode_and_a_refusal_when_run_then_the_content_is_blocked_whatever_it_holds()
+ {
     let prose = message_start() + &text_block("I can't help", true) + &finish(Some("refusal"));
     let called = call_with(plain_dialect(), &structured_hello(), move |_| {
         crate::test_server::http("200 OK", &[], prose.as_bytes())
     })
     .await;
-    assert!(malformed(called.error()), "{:?}", called.error());
+    assert_eq!(
+        called.error(),
+        &ClientError::ContentBlocked { detail: None }
+    );
 
     let partial = message_start() + &text_block("{\"val", true) + &finish(Some("refusal"));
     let called = call_with(plain_dialect(), &structured_hello(), move |_| {
         crate::test_server::http("200 OK", &[], partial.as_bytes())
     })
     .await;
-    assert_eq!(called.error(), &ClientError::ContentBlocked);
+    assert_eq!(
+        called.error(),
+        &ClientError::ContentBlocked { detail: None }
+    );
 
     let none = REFUSAL.to_owned();
     let called = call_with(plain_dialect(), &structured_hello(), move |_| {
         crate::test_server::http("200 OK", &[], none.as_bytes())
     })
     .await;
-    assert_eq!(called.error(), &ClientError::ContentBlocked);
+    assert_eq!(
+        called.error(),
+        &ClientError::ContentBlocked { detail: None }
+    );
 }
 
 #[tokio::test]
-async fn given_the_plain_mode_and_a_refusal_with_prose_when_run_then_the_response_keeps_the_prose_and_the_refusal()
- {
+async fn given_the_plain_mode_and_a_refusal_with_prose_when_run_then_the_content_is_blocked() {
     let prose = message_start() + &text_block("I can't help", true) + &finish(Some("refusal"));
     let called = call_stream(&hello(), &prose).await;
-    assert_eq!(called.response().ending(), &ResponseEnding::refusal());
-    assert_eq!(crate::test_response::texts(called.response()).len(), 1);
+    assert_eq!(
+        called.error(),
+        &ClientError::ContentBlocked { detail: None }
+    );
 }
 
 #[tokio::test]
@@ -200,5 +150,8 @@ async fn given_the_structured_mode_and_a_blank_text_with_a_refusal_when_run_then
         crate::test_server::http("200 OK", &[], blank.as_bytes())
     })
     .await;
-    assert_eq!(called.error(), &ClientError::ContentBlocked);
+    assert_eq!(
+        called.error(),
+        &ClientError::ContentBlocked { detail: None }
+    );
 }

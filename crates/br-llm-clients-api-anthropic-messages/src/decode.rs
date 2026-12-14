@@ -11,6 +11,7 @@ pub(crate) struct Decoder {
     pub(crate) blocks: Blocks,
     pub(crate) started: bool,
     pub(crate) stop_reason: Option<ResponseEnding>,
+    pub(crate) stop_detail: Option<String>,
     pub(crate) usage: UsageRecord,
     pub(crate) raw_usage: RawUsage,
 }
@@ -21,6 +22,7 @@ impl Decoder {
             blocks: Blocks::new(structured, native_compaction),
             started: false,
             stop_reason: None,
+            stop_detail: None,
             usage: UsageRecord::default(),
             raw_usage: RawUsage::default(),
         }

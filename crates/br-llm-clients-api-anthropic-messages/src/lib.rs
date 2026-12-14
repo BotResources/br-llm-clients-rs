@@ -110,6 +110,8 @@ mod encode_tools_tests;
 #[cfg(test)]
 mod error_code_tests;
 #[cfg(test)]
+mod error_detail_tests;
+#[cfg(test)]
 mod options_default_tests;
 #[cfg(test)]
 mod options_equivalence_tests;
@@ -136,11 +138,15 @@ mod run_refusal_tests;
 #[cfg(test)]
 mod run_request_tests;
 #[cfg(test)]
+mod run_stream_error_tests;
+#[cfg(test)]
 mod run_stream_tests;
 #[cfg(test)]
 mod run_truncation_tests;
 #[cfg(test)]
 mod static_tests;
+#[cfg(test)]
+mod stop_details_tests;
 #[cfg(test)]
 mod test_call;
 #[cfg(test)]
@@ -149,6 +155,8 @@ mod test_compaction;
 mod test_decode;
 #[cfg(test)]
 mod test_fixtures;
+#[cfg(test)]
+mod test_frames;
 #[cfg(test)]
 mod test_ids;
 #[cfg(test)]

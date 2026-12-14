@@ -9,6 +9,43 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.5.0
+
+Opens the line 0.5 (Libraries registry: minor 0.5 of `br-llm-clients-api-openai-responses`):
+the provider's own words in errors and refusals. The body, the headers, the options, the stop
+reason table and the rows of `refine_error` are as in 0.4.0.
+
+### Changed
+
+- Breaking, the dependencies. The dialect moves to `br-llm-clients-core` 0.7 and
+  `br-llm-clients-common-call` 0.5, pinned by the git tags `br-llm-clients-core/v0.7.0` and
+  `br-llm-clients-common-call/v0.5.0`; `br-llm-messages` stays 2.2. An importer moves its own
+  pins to those tags. Code that builds or matches the cases of `ClientError` that gain a field
+  in core 0.7 changes.
+- Breaking, a reply that ends with `refusal` is `ContentBlocked` whatever it holds, in `Plain`
+  and in `Structured` mode (rule of the core, applied by common-call), with the refusal text as
+  its detail; a refusal with no text that is not blank has no detail. In 0.4, in `Plain` mode, a
+  refusal with a text that was not blank was a `ModelResponse` with the ending `refusal`.
+
+### Added
+
+- On `response.completed` that ends with `refusal`, the decoder gives one
+  `ProviderEvent::StopDetail` after the `Model` event and before `Stop`. Its text is the text of
+  each `refusal` part of the message items, from its deltas or, with no delta, from its done
+  item; blank parts are left out, and the texts are joined with one line feed in the order of
+  `output_index`, then of `content_index`.
+- `Dialect::error_message`: the `error.message` of an error body. common-call reads the message
+  of an `error` event and of a `response.failed` with it, from the error envelope of their
+  `ErrorInfo`. Every word that holds `****`, the masked form of a key that OpenAI writes back in
+  a message (`sk-inval****************ding` in a 401), is replaced by `[redacted]`; the characters
+  `.` `,` `;` `:` `(` `)` `"` `'` and `` ` `` at the ends of the word stay outside the replacement,
+  and the rest of the message is kept as written. The text of the `ErrorInfo` is unchanged, so
+  the `body` of a `ProviderRejected` or a `ProviderFailed` keeps the masked key as OpenAI wrote
+  it. common-call puts the message as the detail of the case; `refine_error` writes no detail.
+- `Dialect::max_output_tokens`: the `MaxOutputTokens` of the settings, the `max_output_tokens`
+  the body sends. common-call puts it in the `ReplyUnusable` of a reply cut by
+  `max_output_tokens` that holds nothing usable.
+
 ## 0.4.0
 
 Opens the line 0.4. For a history with no Compaction entry and a request that forbids nothing, the body, the headers, the decoder and the error tables are those of 0.3.

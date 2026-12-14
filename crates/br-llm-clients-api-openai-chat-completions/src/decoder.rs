@@ -21,7 +21,8 @@ pub(crate) struct ChatCompletionsDecoder {
     open: Option<&'static str>,
     held: HeldCalls,
     finished: bool,
-    refusal_seen: bool,
+    // The refusal text OpenAI streamed, if any: it explains a refused reply.
+    refusal: Option<String>,
     model: Option<String>,
     response_id: Option<String>,
 }
@@ -35,7 +36,7 @@ impl ChatCompletionsDecoder {
             open: None,
             held: HeldCalls::new(),
             finished: false,
-            refusal_seen: false,
+            refusal: None,
             model: None,
             response_id: None,
         }

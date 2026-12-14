@@ -208,7 +208,7 @@ async fn given_a_reasoning_stream_when_run_then_the_thinking_block_carries_the_e
 }
 
 #[tokio::test]
-async fn given_a_refusal_in_plain_mode_when_run_then_the_reply_has_the_refusal_ending_and_text() {
+async fn given_a_refusal_in_plain_mode_when_run_then_the_content_is_blocked() {
     let events = vec![
         created("m"),
         message_added(0),
@@ -221,9 +221,13 @@ async fn given_a_refusal_in_plain_mode_when_run_then_the_reply_has_the_refusal_e
         ),
         completed("m", usage_object(2, 3)),
     ];
-    let reply = call_stream(&hello(), &events).await.reply();
-    assert_eq!(reply.ending(), &ResponseEnding::refusal());
-    assert_eq!(texts(&reply), ["I can't help with that."]);
+    let called = call_stream(&hello(), &events).await;
+    assert_eq!(
+        called.outcome.into_parts().1.expect_err("a failure"),
+        ClientError::ContentBlocked {
+            detail: Some("I can't help with that.".to_owned())
+        }
+    );
 }
 
 #[tokio::test]
@@ -241,7 +245,12 @@ async fn given_a_refusal_in_structured_mode_when_run_then_the_content_is_blocked
         OutputMode::Structured(shape("answer", None, Vec::new())),
     );
     let failure = call_stream(&request, &events).await.failure();
-    assert_eq!(failure, ClientError::ContentBlocked);
+    assert_eq!(
+        failure,
+        ClientError::ContentBlocked {
+            detail: Some("No.".to_owned())
+        }
+    );
 }
 
 #[tokio::test]

@@ -4,7 +4,7 @@ use br_llm_clients_common_call::{PayloadError, ProviderBlock, ProviderEvent};
 use serde_json::Value;
 
 use super::event::EventType;
-use super::items::{ItemState, MessageItem, Part, PartKind};
+use super::items::{ItemState, Items, MessageItem, Part, PartKind};
 use super::{ResponsesDecoder, open_slot};
 
 pub(super) fn key(output_index: u64, content_index: u64) -> String {
@@ -171,6 +171,7 @@ pub(super) fn done(
                 return Err(event.fail("a text differs from its done item"));
             }
         } else {
+            known.streamed = text.to_owned();
             events.push(delta_of(kind, structured, block_key.clone(), text));
         }
         *refusal_seen = *refusal_seen || kind == PartKind::Refusal;
@@ -183,6 +184,22 @@ pub(super) fn done(
         return Err(event.fail("a content part is missing from the done item"));
     }
     Ok(events)
+}
+
+// The refusal text OpenAI gave, in the order of the items and their parts: it
+// explains a refused reply.
+pub(super) fn refusal_text(items: &Items) -> Option<String> {
+    let parts: Vec<&str> = items
+        .values()
+        .filter_map(|slot| match &slot.state {
+            ItemState::Message(message) => Some(message),
+            _ => None,
+        })
+        .flat_map(|message| message.parts.values())
+        .filter(|part| part.kind == PartKind::Refusal && !part.streamed.trim().is_empty())
+        .map(|part| part.streamed.as_str())
+        .collect();
+    (!parts.is_empty()).then(|| parts.join("\n"))
 }
 
 pub(super) fn finish_undone(
