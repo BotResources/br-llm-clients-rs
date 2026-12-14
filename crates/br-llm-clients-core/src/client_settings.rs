@@ -7,7 +7,7 @@ use crate::cache::CacheRequirement;
 use crate::cache_options::{CacheOptions, present_cache_options};
 use crate::max_output_tokens::MaxOutputTokens;
 use crate::reasoning::ReasoningLevel;
-use crate::schema::{self, LoadError};
+use crate::schema::{self, LoadError, Schema};
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(into = "StoredClientSettings")]
@@ -40,7 +40,12 @@ impl TryFrom<StoredClientSettings> for ClientSettings {
 
     fn try_from(stored: StoredClientSettings) -> Result<Self, Self::Error> {
         let schema = schema::check(&stored.schema)?;
-        schema::refuse_in_previous(schema, "cache_options", stored.cache_options.is_some())?;
+        schema::refuse_in_previous(
+            schema,
+            Schema::Previous,
+            "cache_options",
+            stored.cache_options.is_some(),
+        )?;
         Ok(Self {
             model: stored.model,
             reasoning: stored.reasoning,

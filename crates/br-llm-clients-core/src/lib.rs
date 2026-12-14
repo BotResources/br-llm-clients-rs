@@ -12,6 +12,7 @@ mod capabilities_error;
 mod capabilities_spec;
 mod client;
 mod client_error;
+mod client_error_display;
 mod client_error_raw;
 mod client_request;
 mod client_settings;
@@ -61,7 +62,11 @@ mod capabilities_test_support;
 #[cfg(test)]
 mod capabilities_tests;
 #[cfg(test)]
+mod client_error_detail_tests;
+#[cfg(test)]
 mod client_error_mirror_tests;
+#[cfg(test)]
+mod client_error_schema_tests;
 #[cfg(test)]
 mod client_error_stored_tests;
 #[cfg(test)]

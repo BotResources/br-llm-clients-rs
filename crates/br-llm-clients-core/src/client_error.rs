@@ -2,7 +2,9 @@ use std::time::Duration;
 
 use br_llm_messages::{MediaType, ResponseEnding, ToolName};
 
+use crate::client_error_display::{detail_suffix, provider_suffix, unusable};
 use crate::client_error_raw::RawClientError;
+use crate::max_output_tokens::MaxOutputTokens;
 use crate::reasoning::ReasoningLevel;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -16,40 +18,70 @@ pub enum LimitKind {
     Other,
 }
 
+// `detail` is the provider's own explanation, verbatim and trimmed: absent when the
+// provider gives none, never written by this library.
 #[derive(Debug, Clone, PartialEq, thiserror::Error, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", from = "RawClientError")]
 #[non_exhaustive]
 pub enum ClientError {
-    #[error("the model does not exist")]
-    ModelNotFound,
-    #[error("the model is not accessible with these credentials")]
-    ModelNotAccessible,
-    #[error("authentication failed")]
-    Authentication,
-    #[error("the credentials do not allow this call")]
-    PermissionDenied,
-    #[error("the input is longer than the context allows")]
+    #[error("the model does not exist{}", detail_suffix(.detail))]
+    ModelNotFound {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
+    },
+    #[error("the model is not accessible with these credentials{}", detail_suffix(.detail))]
+    ModelNotAccessible {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
+    },
+    #[error("authentication failed{}", detail_suffix(.detail))]
+    Authentication {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
+    },
+    #[error("the credentials do not allow this call{}", detail_suffix(.detail))]
+    PermissionDenied {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
+    },
+    #[error("the input is longer than the context allows{}", detail_suffix(.detail))]
     ContextTooLong {
         #[serde(skip_serializing_if = "Option::is_none")]
         limit: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
     },
-    #[error("the content was blocked")]
-    ContentBlocked,
-    #[error("the reply holds nothing usable (ending {ending:?})")]
-    ReplyUnusable { ending: ResponseEnding },
+    #[error("the content was blocked{}", detail_suffix(.detail))]
+    ContentBlocked {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
+    },
+    #[error("the reply holds nothing usable{}", unusable(.ending, *.max_output_tokens))]
+    ReplyUnusable {
+        ending: ResponseEnding,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        max_output_tokens: Option<MaxOutputTokens>,
+    },
     #[error("invalid messages: {reason}")]
     InvalidMessages { reason: String },
-    #[error("the quota is exhausted")]
-    QuotaExceeded,
-    #[error("rate limited")]
+    #[error("the quota is exhausted{}", detail_suffix(.detail))]
+    QuotaExceeded {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
+    },
+    #[error("rate limited{}", detail_suffix(.detail))]
     RateLimited {
         #[serde(skip_serializing_if = "Option::is_none")]
         retry_after: Option<Duration>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
     },
-    #[error("the provider is unavailable")]
+    #[error("the provider is unavailable{}", detail_suffix(.detail))]
     Unavailable {
         #[serde(skip_serializing_if = "Option::is_none")]
         retry_after: Option<Duration>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
     },
     #[error("the response stream ended before the reply was complete")]
     StreamTruncated,
@@ -94,7 +126,7 @@ pub enum ClientError {
     OutputShapeRejected { reason: String },
     #[error("malformed response: {detail}")]
     MalformedResponse { detail: String },
-    #[error("rejected by the provider{}: {body}", status_suffix(*.status))]
+    #[error("rejected by the provider{}: {body}", provider_suffix(*.status, .code.as_deref()))]
     ProviderRejected {
         #[serde(skip_serializing_if = "Option::is_none")]
         status: Option<u16>,
@@ -102,7 +134,7 @@ pub enum ClientError {
         code: Option<String>,
         body: String,
     },
-    #[error("failed at the provider{}: {body}", status_suffix(*.status))]
+    #[error("failed at the provider{}: {body}", provider_suffix(*.status, .code.as_deref()))]
     ProviderFailed {
         #[serde(skip_serializing_if = "Option::is_none")]
         status: Option<u16>,
@@ -110,12 +142,6 @@ pub enum ClientError {
         code: Option<String>,
         body: String,
     },
-}
-
-fn status_suffix(status: Option<u16>) -> String {
-    status
-        .map(|status| format!(" (HTTP {status})"))
-        .unwrap_or_default()
 }
 
 impl ClientError {
@@ -126,15 +152,15 @@ impl ClientError {
             | ClientError::ProviderFailed { .. }
             | ClientError::Transport
             | ClientError::StreamTruncated => true,
-            ClientError::ModelNotFound
-            | ClientError::ModelNotAccessible
-            | ClientError::Authentication
-            | ClientError::PermissionDenied
+            ClientError::ModelNotFound { .. }
+            | ClientError::ModelNotAccessible { .. }
+            | ClientError::Authentication { .. }
+            | ClientError::PermissionDenied { .. }
             | ClientError::ContextTooLong { .. }
-            | ClientError::ContentBlocked
+            | ClientError::ContentBlocked { .. }
             | ClientError::ReplyUnusable { .. }
             | ClientError::InvalidMessages { .. }
-            | ClientError::QuotaExceeded
+            | ClientError::QuotaExceeded { .. }
             | ClientError::ReasoningNotSupported { .. }
             | ClientError::StructuredOutputNotSupported
             | ClientError::StructuredOutputWithToolsNotSupported
@@ -150,5 +176,33 @@ impl ClientError {
             | ClientError::MalformedResponse { .. }
             | ClientError::ProviderRejected { .. } => false,
         }
+    }
+
+    // Whether the error holds `detail`, a key of the schema `br-llm-clients-core/4`.
+    pub(crate) fn holds_detail(&self) -> bool {
+        match self {
+            ClientError::ModelNotFound { detail }
+            | ClientError::ModelNotAccessible { detail }
+            | ClientError::Authentication { detail }
+            | ClientError::PermissionDenied { detail }
+            | ClientError::ContentBlocked { detail }
+            | ClientError::QuotaExceeded { detail }
+            | ClientError::ContextTooLong { detail, .. }
+            | ClientError::RateLimited { detail, .. }
+            | ClientError::Unavailable { detail, .. } => detail.is_some(),
+            _ => false,
+        }
+    }
+
+    // Whether the error holds `max_output_tokens`, a key of the schema
+    // `br-llm-clients-core/4`.
+    pub(crate) fn holds_max_output_tokens(&self) -> bool {
+        matches!(
+            self,
+            ClientError::ReplyUnusable {
+                max_output_tokens: Some(_),
+                ..
+            }
+        )
     }
 }

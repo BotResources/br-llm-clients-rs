@@ -62,7 +62,7 @@ fn given_settings_with_cache_options_when_stored_then_the_key_holds_one_member_p
     assert_eq!(
         serde_json::to_value(built).unwrap(),
         json!({
-            "schema": "br-llm-clients-core/3",
+            "schema": "br-llm-clients-core/4",
             "model": "model-x",
             "reasoning": "off",
             "cache": "required",
@@ -111,7 +111,7 @@ fn given_settings_of_the_previous_schema_when_loaded_and_written_back_then_they_
     let loaded = serde_json::from_str::<ClientSettings>(PREVIOUS).unwrap();
     assert_eq!(
         serde_json::to_value(loaded).unwrap()["schema"],
-        json!("br-llm-clients-core/3")
+        json!("br-llm-clients-core/4")
     );
 }
 

@@ -75,7 +75,7 @@ fn given_a_success_when_stored_then_the_keys_are_schema_report_and_a_result_with
  {
     let json = serde_json::to_value(rich_success()).unwrap();
     assert_eq!(keys(&json), ["report", "result", "schema"]);
-    assert_eq!(json["schema"], json!("br-llm-clients-core/3"));
+    assert_eq!(json["schema"], json!("br-llm-clients-core/4"));
     assert_eq!(keys(&json["result"]), ["response", "status"]);
     assert_eq!(json["result"]["status"], json!("success"));
     let stored_response = serde_json::to_value(rich_response()).unwrap();
@@ -88,7 +88,7 @@ fn given_a_failure_when_stored_then_the_result_holds_status_and_error() {
     assert_eq!(
         json,
         json!({
-            "schema": "br-llm-clients-core/3",
+            "schema": "br-llm-clients-core/4",
             "report": { "total_duration": { "secs": 0, "nanos": 900_000_000 } },
             "result": { "status": "failure", "error": { "type": "transport" } }
         })
@@ -156,6 +156,7 @@ fn given_a_failure_with_the_last_usage_before_it_when_round_tripped_then_identic
         report().with_usage(usage(7, 2)),
         ClientError::RateLimited {
             retry_after: Some(Duration::from_secs(2)),
+            detail: None,
         },
     );
     let json = serde_json::to_value(&outcome).unwrap();

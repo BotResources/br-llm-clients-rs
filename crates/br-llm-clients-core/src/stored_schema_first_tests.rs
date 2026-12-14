@@ -70,8 +70,8 @@ fn given_a_later_schema_outcome_with_an_invalid_value_when_loaded_then_the_schem
         r#"{"status":"failure","error":{"type":"case_from_the_future"}}"#,
     ];
     for result in invalid {
-        for document in outcome_documents("br-llm-clients-core/4", result) {
-            assert_outcome_refused_naming(&document, "br-llm-clients-core/4");
+        for document in outcome_documents("br-llm-clients-core/5", result) {
+            assert_outcome_refused_naming(&document, "br-llm-clients-core/5");
         }
     }
 }
@@ -95,8 +95,8 @@ fn given_later_schema_settings_with_an_invalid_value_or_key_when_loaded_then_the
         r#""model":7"#,
     ];
     for fields in invalid {
-        for document in settings_documents("br-llm-clients-core/4", fields) {
-            assert_settings_refused_naming(&document, "br-llm-clients-core/4");
+        for document in settings_documents("br-llm-clients-core/5", fields) {
+            assert_settings_refused_naming(&document, "br-llm-clients-core/5");
         }
     }
 }
@@ -151,7 +151,11 @@ fn given_a_missing_null_numeric_or_repeated_schema_when_loaded_then_refused_abou
 
 #[test]
 fn given_a_current_or_previous_schema_document_with_keys_in_any_order_when_loaded_then_it_loads() {
-    for schema in ["br-llm-clients-core/3", "br-llm-clients-core/2"] {
+    for schema in [
+        "br-llm-clients-core/4",
+        "br-llm-clients-core/3",
+        "br-llm-clients-core/2",
+    ] {
         for document in settings_documents(schema, GOOD_SETTINGS) {
             assert!(serde_json::from_str::<ClientSettings>(&document).is_ok());
         }
