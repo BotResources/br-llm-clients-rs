@@ -9,6 +9,14 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.8.1
+
+Patch of the line 0.8. It follows `br-llm-clients-core` 0.8. No code change.
+
+### Changed
+
+- Depends on `br-llm-clients-core` 0.8 (was 0.7), pinned by the git tag `br-llm-clients-core/v0.8.0`. An importer that names a type of core moves its own pin to that tag with this version: two versions of core give two copies of its types. The types of core are the same in 0.8; what changes is the rendering of a history, where the text of another agent in a frame is no longer escaped.
+
 ## 0.8.0
 
 Opens the line 0.8 (Libraries registry: minor 0.8 of `br-llm-clients-mock`).
