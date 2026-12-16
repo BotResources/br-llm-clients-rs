@@ -9,6 +9,14 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.4.1
+
+Patch of the line 0.4. It follows `br-llm-clients-core` 0.8. No code change.
+
+### Changed
+
+- Depends on `br-llm-clients-core` 0.8.0, `br-llm-clients-common-call` 0.5.1, `br-llm-clients-api-openai-chat-completions` 0.5.1 and `br-llm-clients-api-openai-responses` 0.5.1, each pinned by its git tag. An importer that names a type of these libraries moves its own pins to the same tags with this version: two versions of one library give two copies of its types.
+
 ## 0.4.0
 
 Opens the line 0.4 (Libraries registry: minor 0.4 of `br-llm-clients-azure-openai`): the

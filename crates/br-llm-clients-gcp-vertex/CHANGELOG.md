@@ -9,6 +9,14 @@ form to decide whether a version ships.
 
 ## Unreleased
 
+## 0.5.1
+
+Patch of the line 0.5. It follows `br-llm-clients-core` 0.8. No code change.
+
+### Changed
+
+- Depends on `br-llm-clients-core` 0.8.0, `br-llm-clients-common-call` 0.5.1 and `br-llm-clients-api-anthropic-messages` 0.6.1, each pinned by its git tag. An importer that names a type of these libraries moves its own pins to the same tags with this version: two versions of one library give two copies of its types.
+
 ## 0.5.0
 
 Opens the line 0.5 (Libraries registry: minor 0.5 of `br-llm-clients-gcp-vertex`): the provider's
