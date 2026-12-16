@@ -1,6 +1,6 @@
 [package]
 name = "br-llm-clients-core"
-version = "0.7.0"
+version = "0.8.0"
 description = "Contract shared by all LLM client libraries: call settings, request over a projected thread, tool and output vocabulary, errors, the rendering of a history, the capabilities declaration with its ordered check, the Client, StreamSink and IdSource traits"
 edition.workspace = true
 rust-version.workspace = true

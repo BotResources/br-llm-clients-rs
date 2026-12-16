@@ -21,7 +21,7 @@ pub(super) fn framed(
         escape::label(author.as_str())
     )));
     for block in content {
-        parts.push(content::part(block, true)?);
+        parts.push(content::part(block)?);
     }
     parts.push(RenderedPart::Text(format!("</{name}>")));
     Ok(parts)

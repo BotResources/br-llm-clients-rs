@@ -7,6 +7,14 @@ separately from the other crates of the repository. Format follows
 Release headings are plain `## X.Y.Z` — the release pipeline greps that exact
 form to decide whether a version ships.
 
+## 0.8.0
+
+### Changed
+
+- Breaking, `render_history`. In a frame (`<agent_request>`, `<agent_mail>`, `<agent_output>`, `<partial_agent_output>`), the text of a block and the compact JSON of a structured block are rendered as they are. In 0.7, `&`, `<` and `>` became `&amp;`, `&lt;` and `&gt;`, so a model that judged the output of another agent read characters that this agent never wrote. The author label, the notices and the summary of a compaction are escaped as before.
+- A frame is not a protection: the content of an entry can hold the closing form of its frame. A caller that puts untrusted text in the history sanitizes it first.
+- No type, no function and no stored value changes: the stored schema stays `br-llm-clients-core/4`. Two versions of this crate still give two copies of its types, so a project moves its pin of core together with the libraries built on 0.8.
+
 ## 0.7.0
 
 ### Changed
